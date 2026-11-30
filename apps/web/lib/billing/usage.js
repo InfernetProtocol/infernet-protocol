@@ -27,7 +27,7 @@ import { MICRO, numericUsdToMicro } from "./core.js";
 import { chargeIdemKey } from "./interactive.js";
 
 /** What may be billed this way. The kind is the row's label in every view. */
-export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser"]);
+export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder"]);
 
 export const USAGE_KIND_LABELS = Object.freeze({
     "live.relay": "live relay",
@@ -36,7 +36,8 @@ export const USAGE_KIND_LABELS = Object.freeze({
     "rent.desktop": "rented desktop",
     "rent.marketer": "rented marketer",
     "exec.run": "network exec",
-    "rent.browser": "browser session"
+    "rent.browser": "browser session",
+    "rent.builder": "rented builder"
 });
 
 /**
@@ -64,7 +65,10 @@ const KIND_PROVIDER = Object.freeze({
     "exec.run": "house",
     // c0mpute.com distributed browsing (c0mpute DIP 0041): remote browser
     // sessions on our own nodes, billed per minute; all house revenue.
-    "rent.browser": "house"
+    "rent.browser": "house",
+    // c0mpute.com rent-a-builder (c0mpute DIP 0042): an AI developer billed at
+    // 2x its measured cost (inference, workspace and container time), all house revenue.
+    "rent.builder": "house"
 });
 
 /**
