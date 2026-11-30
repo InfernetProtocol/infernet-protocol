@@ -15,7 +15,16 @@ export const VIDEO_MODEL_PREFERENCE = Object.freeze(["wan2.2-ti2v-5b", "wan2.2-t
 const STATUS_URL = () => process.env.C0MPUTE_STATUS_URL || "https://c0mpute.com/api/status";
 const TTL_MS = 30_000;
 
-/** { model: nodes } from a c0mpute status body, or null when it has no tag table. */
+/** CPU video nodes (c0mpute video_cpu::CPU_TAG): Wan 2.1 1.3B only, at most 33 frames of 480x272. */
+export const VIDEO_CPU_TAG = "c0mpute:video:cpu";
+const CPU_MODEL = "wan2.1-t2v-1.3b";
+
+/**
+ * { model: GPU nodes } from a c0mpute status body, or null when it has no tag table.
+ * A CPU video node also advertises the 1.3B model tag, but cannot render a clip's
+ * 81-frame shots (one would sit in a 2-hour queue), so it is not counted here;
+ * `cpuDraftNodes` says how many can take a one-shot 1.3B draft.
+ */
 export function videoModelsFromStatus(body) {
   const tags = body?.network?.workers_with_tag;
   if (!tags || typeof tags !== "object" || Array.isArray(tags)) return null;
@@ -26,6 +35,13 @@ export function videoModelsFromStatus(body) {
     const n = Number(count);
     if (id && Number.isFinite(n) && n > 0) out[id] = n;
   }
+  const cpu = Math.max(0, Number(tags[VIDEO_CPU_TAG]) || 0);
+  if (cpu && out[CPU_MODEL]) {
+    const gpu = out[CPU_MODEL] - cpu;
+    if (gpu > 0) out[CPU_MODEL] = gpu;
+    else delete out[CPU_MODEL];
+  }
+  Object.defineProperty(out, "cpuDraftNodes", { value: cpu, enumerable: false });
   return out;
 }
 
@@ -50,9 +66,11 @@ export async function onlineVideoModels({ fetchImpl = fetch, now = Date.now(), u
  * Returns { ok: true, model, fallback? } or { ok: false, error }.
  * An explicit model or an adult job (its LoRAs are 5B-only) never silently changes.
  */
-export function pickVideoModel({ model, explicit = false, adult = false, online }) {
+export function pickVideoModel({ model, explicit = false, adult = false, draft = false, online }) {
   if (!online) return { ok: true, model };
   if (online[model] > 0) return { ok: true, model };
+  // A one-shot 1.3B draft (33 frames) also runs on a CPU video node, slowly.
+  if (draft && model === CPU_MODEL && online.cpuDraftNodes > 0) return { ok: true, model };
   const up = VIDEO_MODEL_PREFERENCE.filter((m) => online[m] > 0);
   const avail = [...up, ...Object.keys(online).filter((m) => !up.includes(m))];
   if (!avail.length) {
