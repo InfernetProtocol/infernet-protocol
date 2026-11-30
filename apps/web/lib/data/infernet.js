@@ -2,7 +2,7 @@ import "server-only";
 import { getEnv } from "@/lib/env";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { formatGeo } from "@/lib/geo";
-import { summariseNetworkMoney, summariseNetworkEarnings, fmtUsdPrecise } from "@/lib/earnings/core";
+import { summariseNetworkMoney, summariseNetworkEarnings, fmtUsdPrecise, countCompletedWindows } from "@/lib/earnings/core";
 import { c0mputeCard, fetchC0mputeSummary, llmProvidersCard, summarizeProviders } from "@/lib/data/network-nodes";
 import { fetchC0mputeInference } from "@/lib/chat/c0mpute-inference";
 
@@ -628,6 +628,10 @@ export async function getNetworkEarnings({ now = Date.now(), maxAgeMs = 60_000 }
       selectAll(supabase, "referral_commissions", "id, referrer_user_id, status, amount_usd, earned_at").catch(() => [])
     ]);
     const value = summariseNetworkEarnings(earnings, payouts, commissions, now);
+    // Completed jobs by window, billed or not. The earnings ledger only counts
+    // jobs that moved money, so an operator's own unmetered traffic (and the
+    // free tier) looked like no traffic at all; c0mpute.com/status reads these.
+    value.jobs_completed = await countCompletedWindows(supabase, now).catch(() => null);
     networkEarningsCache = { at: now, value };
     return value;
   } catch (err) {

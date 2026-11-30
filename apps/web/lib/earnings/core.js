@@ -741,3 +741,28 @@ export function summariseNetworkEarnings(earnings = [], payouts = [], commission
         windows
     };
 }
+
+/**
+ * Completed jobs over 24h / 7d / 30d: exact head-only counts (no rows read,
+ * nobody named). `free` = no payer named (the anonymous free tier).
+ */
+export const COMPLETED_WINDOWS = { "24h": 86_400_000, "7d": 7 * 86_400_000, "30d": 30 * 86_400_000 };
+export async function countCompletedWindows(supabase, now = Date.now()) {
+  const count = async (sinceMs, free) => {
+    let q = supabase
+      .from("jobs")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "completed")
+      .gte("completed_at", new Date(now - sinceMs).toISOString());
+    if (free) q = q.is("billed_user_id", null);
+    const { count: n, error } = await q;
+    if (error) throw new Error(error.message);
+    return n ?? 0;
+  };
+  const out = {};
+  for (const [name, ms] of Object.entries(COMPLETED_WINDOWS)) {
+    const [all, free] = await Promise.all([count(ms, false), count(ms, true)]);
+    out[name] = { jobs: all, free_tier_jobs: free };
+  }
+  return out;
+}
