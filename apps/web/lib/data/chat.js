@@ -5,7 +5,7 @@ import { encryptJSON, decryptJSON } from "@/lib/encrypt";
 import { matchServedModel } from "@/lib/model-names";
 import { getModelDenylist } from "@/lib/data/blocklists";
 import { deniedModel } from "@/lib/moderation/blocklists";
-import { smartPick, isSaturated, isOverloaded, countInflight } from "@/lib/routing/smart-pick";
+import { explainPick, isSaturated, isOverloaded, countInflight } from "@/lib/routing/smart-pick";
 import { estimateInputTokens } from "@/lib/billing/core";
 import { freeTierAllows } from "@/lib/billing/gpu-models";
 import { c0mputeJobsBridge, c0mputeChatModels, c0mputeVirtualProvider } from "@/lib/chat/c0mpute-inference";
@@ -148,8 +148,20 @@ async function inflightByProvider(supabase, rows) {
   }
 }
 
+/**
+ * Why a provider was picked (live, serving the model, candidates, the ranked
+ * list with scores), keyed by the provider row finishPick returned. Read with
+ * pickDecision(); answered to the caller as `x_infernet_route.decision`.
+ */
+const pickDecisions = new WeakMap();
+
+export function pickDecision(provider) {
+  return provider && typeof provider === "object" ? pickDecisions.get(provider) ?? null : null;
+}
+
 export function finishPick(rows, { modelName, minTrustTier, requireE2E = false, excludeProviderIds = [], requireFreeSlot = false } = {}, inflight = {}) {
-  let candidates = rows;
+  const live = Array.isArray(rows) ? rows.length : 0;
+  let candidates = rows ?? [];
   const excluded = new Set(Array.isArray(excludeProviderIds) ? excludeProviderIds : []);
   if (excluded.size > 0) candidates = candidates.filter((provider) => !excluded.has(provider?.id));
 
@@ -181,6 +193,7 @@ export function finishPick(rows, { modelName, minTrustTier, requireE2E = false, 
     // allmodels.io id (lib/model-names.js).
     candidates = candidates.filter((p) => matchServedModel(p?.specs?.served_models, modelName) !== null);
   }
+  const serving = candidates.length;
 
   // IPIP-0026 §2.2 — clients can require a minimum trust tier. Default
   // routing also drops `private` providers, which only accept jobs sent
@@ -203,9 +216,20 @@ export function finishPick(rows, { modelName, minTrustTier, requireE2E = false, 
   if (requireFreeSlot) candidates = candidates.filter((p) => !isOverloaded(p, inflight));
 
   if (candidates.length === 0) return null;
-  // Smart routing: the provider expected to finish the job first
-  // (lib/routing/smart-pick.js).
-  return smartPick(candidates, inflight);
+  // Smart routing: a weighted draw among the providers expected to finish
+  // the job first (lib/routing/smart-pick.js).
+  const { pick, ranked, nearBest } = explainPick(candidates, inflight);
+  if (pick) {
+    pickDecisions.set(pick, {
+      policy: "smart",
+      live,
+      serving_model: serving,
+      candidates: candidates.length,
+      near_best: nearBest,
+      ranked: ranked.slice(0, 8)
+    });
+  }
+  return pick;
 }
 
 /** False when routing must not add work to this node (heartbeat load only). */
@@ -763,7 +787,7 @@ export async function createChatJob({
 
   const provider = p2pProvider
     ?? (c0mputeModel ? c0mputeVirtualProvider(c0mputeModel) : nimAvailable ? nimVirtualProvider() : null);
-  return { job, provider, source, route, requestedModel };
+  return { job, provider, source, route, requestedModel, decision: pickDecision(p2pProvider) };
 }
 
 function firstUserPrompt(messages) {

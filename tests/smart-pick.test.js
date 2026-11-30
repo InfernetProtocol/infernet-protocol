@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-    smartPick, rankProviders, isOverloaded, isSaturated, activeOf, capOf, queueLimitOf,
+    smartPick, explainPick, NEAR_BEST_RATIO, rankProviders, isOverloaded, isSaturated, activeOf, capOf, queueLimitOf,
     assumedSpeed, finishScore, countInflight, rebalanceDecision,
     DEFAULT_CONCURRENCY_CAP, CPU_CONCURRENCY_CAP
 } from "../apps/web/lib/routing/smart-pick.js";
@@ -113,6 +113,42 @@ describe("smartPick: expected finish time", () => {
 
     it("returns null on no candidates", () => {
         expect(smartPick([], {})).toBe(null);
+    });
+});
+
+describe("smartPick: near-best nodes share sequential jobs (2026-11-30)", () => {
+    // One chat at a time: every node is free each time, so before the draw the
+    // top-scored node took all of them while comparable nodes idled.
+    const lcg = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 0x100000000; };
+
+    it("comparable free nodes all get work, roughly by speed", () => {
+        const fleet = [cpuNode("a", { tps: 6 }), cpuNode("b", { tps: 5 }), cpuNode("c", { tps: 4.5 })];
+        const rng = lcg(7);
+        const wins = { a: 0, b: 0, c: 0 };
+        for (let i = 0; i < 600; i++) wins[smartPick(fleet, {}, rng).id] += 1;
+        for (const n of ["a", "b", "c"]) expect(wins[n]).toBeGreaterThan(100);
+        expect(wins.a).toBeGreaterThan(wins.c);
+    });
+
+    it("a node more than 1.5x slower than the best never shares the draw", () => {
+        const fleet = [node("gpu", { tps: 60 }), cpuNode("cpu", { tps: 5 })];
+        const rng = lcg(3);
+        for (let i = 0; i < 200; i++) expect(smartPick(fleet, {}, rng).id).toBe("gpu");
+    });
+
+    it("busy and low-reputation nodes stay out of a free node's draw", () => {
+        const fleet = [cpuNode("free", { tps: 3 }), cpuNode("busy", { tps: 4, active: 1 }), cpuNode("shady", { tps: 3, rep: 5 })];
+        const rng = lcg(11);
+        for (let i = 0; i < 200; i++) expect(smartPick(fleet, {}, rng).id).toBe("free");
+    });
+
+    it("explainPick says who ranked where and who shared the draw", () => {
+        const { pick, ranked, nearBest } = explainPick([cpuNode("a", { tps: 6 }), cpuNode("b", { tps: 5 }), cpuNode("z", { tps: 1 })], {}, fixed);
+        expect(pick.id).toBe("a");
+        expect(nearBest).toBe(2);
+        expect(ranked.map((r) => [r.id, r.near_best, r.chosen])).toEqual([["a", true, true], ["b", true, false], ["z", false, false]]);
+        expect(ranked[0]).toMatchObject({ group: "free", tps: 6, active: 0, cap: 1 });
+        expect(NEAR_BEST_RATIO).toBe(1.5);
     });
 });
 

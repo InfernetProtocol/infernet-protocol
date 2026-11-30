@@ -12,6 +12,7 @@ import { trustedClientFor, paidLimit } from "@/lib/trusted-clients";
 import { resolveBillingCaller, authorizeInteractive } from "@/lib/data/interactive-billing";
 import { consumeFreeQuery } from "@/lib/data/free-tier";
 import { freeLimitMessage } from "@/lib/billing/free-tier";
+import { initialRouteInfo, applyRouteEvent, routeHeaders, routeComment } from "@/lib/chat/route-info";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -196,6 +197,8 @@ export async function POST(request) {
     });
     const cmplId = makeId();
     const reportedModel = job.model_name ?? model ?? "infernet";
+    // Which node serves it and why (lib/chat/route-info.js).
+    const routeInfo = initialRouteInfo(jobBundle, { requestedModel: typeof model === "string" ? model : null });
 
     // ---- Streaming path (OpenAI-shape SSE) -----------------------------
     if (stream === true) {
@@ -215,10 +218,13 @@ export async function POST(request) {
 
                 // First chunk announces the assistant role per OpenAI's spec.
                 push(`data: ${JSON.stringify(chunkFrame({ id: cmplId, model: reportedModel, role: "assistant", deltaContent: "" }))}\n\n`);
+                push(routeComment(routeInfo));
 
                 try {
                     for await (const ev of events()) {
                         if (closed) break;
+                        // A failover or a queue hand-off moved it: say where.
+                        if (ev.type !== "done" && applyRouteEvent(routeInfo, ev)) push(routeComment(routeInfo));
                         if (ev.type === "token") {
                             const text = ev.data?.text ?? "";
                             if (text) push(`data: ${JSON.stringify(chunkFrame({ id: cmplId, model: reportedModel, deltaContent: text }))}\n\n`);
@@ -226,6 +232,8 @@ export async function POST(request) {
                             // Which c0mpute worker answered, so the caller can
                             // ask for it again next turn (prefer_worker).
                             if (typeof ev.data?.worker === "string") push(`: worker ${JSON.stringify({ worker: ev.data.worker })}\n\n`);
+                            applyRouteEvent(routeInfo, ev);
+                            push(routeComment(routeInfo));
                             push(`data: ${JSON.stringify(chunkFrame({ id: cmplId, model: reportedModel, finishReason: "stop" }))}\n\n`);
                             push(`data: [DONE]\n\n`);
                             close();
@@ -263,7 +271,8 @@ export async function POST(request) {
                 "Cache-Control": "no-cache, no-transform",
                 "X-Accel-Buffering": "no",
                 "Connection": "keep-alive",
-                "X-Infernet-Source": jobBundle.source
+                "X-Infernet-Source": jobBundle.source,
+                ...routeHeaders(routeInfo)
             }
         });
     }
@@ -276,6 +285,7 @@ export async function POST(request) {
     let worker = null;
     try {
         for await (const ev of events()) {
+            applyRouteEvent(routeInfo, ev);
             if (ev.type === "token") fullText += ev.data?.text ?? "";
             else if (ev.type === "meta" && ev.data?.provider_node_id === "nvidia-nim") servedBy = "nim";
             else if (ev.type === "done") {
@@ -311,8 +321,14 @@ export async function POST(request) {
         ],
         // Token-level usage isn't tracked yet; callers that need it
         // should fall back to estimation (4 chars/token rough).
-        usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 }
+        usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+        // Which node answered and why (lib/chat/route-info.js).
+        x_infernet_route: routeInfo
     }, {
-        headers: { "x-infernet-source": servedBy, ...(worker ? { "x-infernet-worker": worker } : {}) }
+        headers: {
+            "x-infernet-source": servedBy,
+            ...(worker ? { "x-infernet-worker": worker } : {}),
+            ...routeHeaders(routeInfo, { full: true })
+        }
     });
 }

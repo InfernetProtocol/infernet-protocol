@@ -386,8 +386,32 @@ export async function runC0mputeChat({ model, messages, maxTokens, temperature, 
     worker: typeof body.worker === "string" ? body.worker : null,
     jobId: typeof body.job_id === "string" ? body.job_id : null,
     price: Number.isFinite(body.price) ? body.price : null,
+    bids: bridgeBids(body.bids),
     durationMs: Date.now() - started
   };
+}
+
+const BID_NUMBERS = ["price", "eta_s", "load", "bench"];
+const BID_LIMIT = 16;
+
+/**
+ * The bids the bridge's auction weighed (c0mpute >= 0.3.125 returns them with
+ * the result), trimmed to plain fields for the caller's route info. Null from
+ * an older bridge.
+ */
+export function bridgeBids(raw) {
+  if (!Array.isArray(raw)) return null;
+  return raw.slice(0, BID_LIMIT).flatMap((b) => {
+    if (!b || typeof b !== "object" || typeof b.worker !== "string") return [];
+    const out = { worker: b.worker.slice(0, 80) };
+    for (const k of BID_NUMBERS) if (Number.isFinite(b[k])) out[k] = b[k];
+    if (typeof b.gpu === "boolean") out.gpu = b.gpu;
+    if (typeof b.model === "string") out.model = b.model.slice(0, 120);
+    if (typeof b.rank === "number") out.rank = b.rank;
+    if (typeof b.chosen === "boolean") out.chosen = b.chosen;
+    if (typeof b.near_best === "boolean") out.near_best = b.near_best;
+    return [out];
+  });
 }
 
 /**
@@ -628,7 +652,13 @@ export async function* c0mputeJobEvents(job, {
     source: "c0mpute",
     worker: out.worker,
     c0mpute_job_id: out.jobId,
-    model: out.model
+    model: out.model,
+    // Route info for the caller (x_infernet_route): what the auction paid,
+    // how many bridge tries it took, and the bids it weighed.
+    ...(out.price != null ? { price: out.price } : {}),
+    attempts,
+    requeues,
+    ...(out.bids ? { bids: out.bids } : {})
   };
   const persistedDone = await insertEvent(job.id, "done", done);
   const result = { type: "chat", text: out.text, source: "c0mpute", worker: out.worker, c0mpute_job_id: out.jobId, model: out.model };
