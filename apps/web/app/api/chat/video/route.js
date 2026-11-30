@@ -54,6 +54,7 @@ export async function POST(request) {
     model: parsed.spec.model,
     explicit: body?.model !== undefined && body?.model !== null,
     adult: body?.adult === true,
+    draft: !long,
     online: await onlineVideoModels()
   });
   if (!picked.ok) return errorJson(picked.error, 503);

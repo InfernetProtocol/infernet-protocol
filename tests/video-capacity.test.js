@@ -13,6 +13,18 @@ describe("video capacity", () => {
     expect(videoModelsFromStatus({})).toBeNull();
   });
 
+  it("does not count a CPU video node as clip capacity, but keeps it for a one-shot draft", () => {
+    const cpuOnly = videoModelsFromStatus(status({ "c0mpute:video:model:wan2.1-t2v-1.3b": 1, "c0mpute:video:cpu": 1 }));
+    expect(cpuOnly).toEqual({});
+    expect(cpuOnly.cpuDraftNodes).toBe(1);
+    const both = videoModelsFromStatus(status({ "c0mpute:video:model:wan2.1-t2v-1.3b": 2, "c0mpute:video:cpu": 1 }));
+    expect(both).toEqual({ "wan2.1-t2v-1.3b": 1 });
+    // The default clip cannot fall back onto the CPU node...
+    expect(pickVideoModel({ model: "wan2.2-ti2v-5b", online: cpuOnly }).ok).toBe(false);
+    // ...but `model: wan2.1-t2v-1.3b` (a 33-frame draft) still runs there.
+    expect(pickVideoModel({ model: "wan2.1-t2v-1.3b", explicit: true, draft: true, online: cpuOnly })).toEqual({ ok: true, model: "wan2.1-t2v-1.3b" });
+  });
+
   it("caches the status read and returns null when it fails", async () => {
     globalThis.__infernetVideoCapacity = undefined;
     let calls = 0;
