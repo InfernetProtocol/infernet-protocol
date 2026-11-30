@@ -160,7 +160,7 @@ describe("validateUsageCharge", () => {
     });
 
     it("rejects an unknown kind", () => {
-        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser"]);
+        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder"]);
         for (const kind of ["live.transcode", "inference", "", null, undefined, 7]) {
             expect(validateUsageCharge(body({ kind }))).toMatchObject({ ok: false, status: 400 });
         }
@@ -494,6 +494,12 @@ describe("board.meeting: a house charge no node earns", () => {
         expect(validateUsageCharge(boardBody({ kind: "rent.browser", idem_key: "browse:rent_abc12345:b0", cost_usd: 0.025 })).value).toMatchObject({ kind: "rent.browser", provider: "house", peerId: null, costMicro: 25000 });
         expect(validateUsageCharge(boardBody({ kind: "rent.browser", provider: `c0mpute:${PEER}` })).ok).toBe(false);
         expect(usageKindLabel("usage:rent.browser")).toBe("Browser session");
+    });
+
+    it("rent.builder is a house charge too (c0mpute DIP 0042, 2x measured cost per run)", () => {
+        expect(validateUsageCharge(boardBody({ kind: "rent.builder", idem_key: "bld:bld_abc123:run:run_x1", cost_usd: 0.004567 })).value).toMatchObject({ kind: "rent.builder", provider: "house", peerId: null, costMicro: 4567 });
+        expect(validateUsageCharge(boardBody({ kind: "rent.builder", provider: `c0mpute:${PEER}` })).ok).toBe(false);
+        expect(usageKindLabel("usage:rent.builder")).toBe("Rented builder");
     });
 
     function houseStore(chargeResult) {
