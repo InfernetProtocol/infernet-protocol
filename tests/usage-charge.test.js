@@ -160,7 +160,7 @@ describe("validateUsageCharge", () => {
     });
 
     it("rejects an unknown kind", () => {
-        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call"]);
+        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback"]);
         for (const kind of ["live.transcode", "inference", "", null, undefined, 7]) {
             expect(validateUsageCharge(body({ kind }))).toMatchObject({ ok: false, status: 400 });
         }
@@ -506,6 +506,14 @@ describe("board.meeting: a house charge no node earns", () => {
         expect(validateUsageCharge(boardBody({ kind: "rent.mac", idem_key: "rent:rent_abc12345:start:0", cost_usd: 48 })).value).toMatchObject({ kind: "rent.mac", provider: "house", peerId: null, costMicro: 48_000_000 });
         expect(validateUsageCharge(boardBody({ kind: "rent.mac", provider: `c0mpute:${PEER}` })).ok).toBe(false);
         expect(usageKindLabel("usage:rent.mac")).toBe("Rented Mac");
+    });
+
+    it("social.plan and ai.fallback are house charges (Myna Studio plans; c0mpute AI answers a paid provider wrote, at 2x list price)", () => {
+        expect(validateUsageCharge(boardBody({ kind: "social.plan", idem_key: "app:myna:u1:plan-1", cost_usd: 9 })).value).toMatchObject({ kind: "social.plan", provider: "house", peerId: null, costMicro: 9_000_000 });
+        expect(validateUsageCharge(boardBody({ kind: "ai.fallback", idem_key: "ai:u1:draft-1", cost_usd: 0.0014 })).value).toMatchObject({ kind: "ai.fallback", provider: "house", peerId: null, costMicro: 1400 });
+        expect(validateUsageCharge(boardBody({ kind: "ai.fallback", provider: `c0mpute:${PEER}` })).ok).toBe(false);
+        expect(usageKindLabel("usage:ai.fallback")).toBe("AI fallback");
+        expect(usageKindLabel("usage:social.plan")).toBe("Myna Studio plan");
     });
 
     it("dbml.call names the node that served it (c0mpute DIP 0045), $0.001 a call", () => {

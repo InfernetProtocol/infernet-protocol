@@ -27,7 +27,7 @@ import { MICRO, numericUsdToMicro } from "./core.js";
 import { chargeIdemKey } from "./interactive.js";
 
 /** What may be billed this way. The kind is the row's label in every view. */
-export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call"]);
+export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback"]);
 
 export const USAGE_KIND_LABELS = Object.freeze({
     "live.relay": "live relay",
@@ -39,7 +39,9 @@ export const USAGE_KIND_LABELS = Object.freeze({
     "rent.browser": "browser session",
     "rent.builder": "rented builder",
     "rent.mac": "rented Mac",
-    "dbml.call": "DBML call"
+    "dbml.call": "DBML call",
+    "social.plan": "Myna Studio plan",
+    "ai.fallback": "AI fallback"
 });
 
 /**
@@ -76,7 +78,14 @@ const KIND_PROVIDER = Object.freeze({
     "rent.mac": "house",
     // c0mpute.com dbml (c0mpute DIP 0045): one schema call ($0.001) served by
     // any c0mpute node; the node that served it earns, like live.relay.
-    "dbml.call": "node"
+    "dbml.call": "node",
+    // Myna Studio (mynaposter.com/studio): a 30-day social scheduler plan an
+    // approved app charges through c0mpute's /api/v1/billing/charge; house revenue.
+    "social.plan": "house",
+    // c0mpute.com /api/v1/ai/text: an answer the c0mpute network could not give
+    // in time, written by OpenAI or Anthropic on the house account and billed
+    // at 2x its list-price cost; house revenue, no node earns it.
+    "ai.fallback": "house"
 });
 
 /**
