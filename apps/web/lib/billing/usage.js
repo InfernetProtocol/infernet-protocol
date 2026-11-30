@@ -27,7 +27,7 @@ import { MICRO, numericUsdToMicro } from "./core.js";
 import { chargeIdemKey } from "./interactive.js";
 
 /** What may be billed this way. The kind is the row's label in every view. */
-export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac"]);
+export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call"]);
 
 export const USAGE_KIND_LABELS = Object.freeze({
     "live.relay": "live relay",
@@ -38,7 +38,8 @@ export const USAGE_KIND_LABELS = Object.freeze({
     "exec.run": "network exec",
     "rent.browser": "browser session",
     "rent.builder": "rented builder",
-    "rent.mac": "rented Mac"
+    "rent.mac": "rented Mac",
+    "dbml.call": "DBML call"
 });
 
 /**
@@ -72,7 +73,10 @@ const KIND_PROVIDER = Object.freeze({
     "rent.builder": "house",
     // c0mpute.com rent-a-mac (c0mpute DIP 0044): a macOS VM on a dedicated Mac,
     // by the day at 2x our cost of the Mac, all house revenue.
-    "rent.mac": "house"
+    "rent.mac": "house",
+    // c0mpute.com dbml (c0mpute DIP 0045): one schema call ($0.001) served by
+    // any c0mpute node; the node that served it earns, like live.relay.
+    "dbml.call": "node"
 });
 
 /**
