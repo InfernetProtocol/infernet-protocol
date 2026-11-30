@@ -188,6 +188,27 @@ export async function getProviders({ limit, status, pubkey } = {}) {
  * served_models, gpu_model }`. Public read — the daemon calls this on startup
  * (apps/cli/lib/peers.js) to join the p2p mesh, so keep it cheap and unsigned.
  */
+/**
+ * False for an IPv4 address nobody outside its network can dial: private
+ * (10/8, 172.16/12, 192.168/16), loopback, link-local, CGNAT (100.64/10),
+ * benchmark / VPN fake-IP (198.18/15), unspecified, multicast and reserved.
+ * Hostnames and anything that is not dotted IPv4 pass (they may resolve to a
+ * public address).
+ */
+export function isPublicAddress(address) {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(String(address ?? "").trim());
+  if (!m) return String(address ?? "").trim() !== "" && String(address).trim() !== "localhost";
+  const [a, b] = [Number(m[1]), Number(m[2])];
+  if ([a, b, Number(m[3]), Number(m[4])].some((n) => n > 255)) return false;
+  if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
+  if (a === 169 && b === 254) return false;
+  if (a === 172 && b >= 16 && b <= 31) return false;
+  if (a === 192 && b === 168) return false;
+  if (a === 100 && b >= 64 && b <= 127) return false;
+  if (a === 198 && (b === 18 || b === 19)) return false;
+  return true;
+}
+
 export async function getBootstrapPeers({ limit } = {}) {
   const supabase = getSupabaseServerClient();
   // Only peers seen recently enough to likely still be dialable.
@@ -202,6 +223,10 @@ export async function getBootstrapPeers({ limit } = {}) {
   const rows = await runQuery(withLimit(query, limit));
   return rows
     .filter((r) => r.public_key && r.address && Number.isFinite(r.port) && r.port > 0)
+    // A bootstrap peer must be dialable from anywhere: a LAN, CGNAT or VPN
+    // fake-IP address is not (2026-11-30: 192.168.11.2, 192.168.0.195 and
+    // 198.18.0.1 were listed, and `c0mpute pool` counted them as dialable).
+    .filter((r) => isPublicAddress(r.address))
     .map((r) => {
       // Raw IPv4 → /ip4/, anything else (hostname) → /dns4/.
       const scheme = /^\d{1,3}(\.\d{1,3}){3}$/.test(r.address) ? "ip4" : "dns4";
