@@ -60,7 +60,9 @@ function clipStatus(job) {
         eta_s: m.eta_s,
         shots: m.shots ?? job.request?.shots,
         shots_done: m.shots_done ?? 0,
-        clip_seconds: job.request?.seconds
+        clip_seconds: job.request?.seconds,
+        model: job.request?.model,
+        ...(job.request?.note ? { note: job.request.note } : {})
       },
       { status: 202, headers: { "cache-control": "no-store" } }
     );

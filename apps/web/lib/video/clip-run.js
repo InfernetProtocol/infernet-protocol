@@ -20,7 +20,7 @@ import { createPromoRegistry } from "@/lib/promo/jobs";
 import { ffmpegBin, run, probeSeconds } from "@/lib/promo/assemble";
 import { passthroughStatus } from "@/lib/billing/video";
 import { busyMeter, computePriceMicro } from "@/lib/billing/compute-price";
-import { SHOT_MODELS, musicCaption, shotNegative, shotPrompt, shotSize, shotSteps, writePlan } from "@/lib/video/shots";
+import { shotTiming, musicCaption, shotNegative, shotPrompt, shotSize, shotSteps, writePlan } from "@/lib/video/shots";
 
 const g = globalThis;
 g.__infernetClipDurable ??= createDurableJobs({ kind: "clip", store: () => mediaStore(), ttlMs: ttlFromEnv() });
@@ -95,7 +95,7 @@ export function clipRunner(request, billing = {}) {
 
     // 2. The shots, in order (one GPU worker takes them one at a time anyway).
     const { width, height } = request.size ?? shotSize(request.vertical);
-    const { frames, fps } = SHOT_MODELS[request.model] ?? { frames: 121, fps: 24 };
+    const { frames, fps } = shotTiming(request.model) ?? { frames: 121, fps: 24 };
     const baseSeed = Number.isInteger(request.seed) ? request.seed : (ck.seed ??= Math.floor(Math.random() * 2 ** 31));
     ck.done ??= [];
     const failures = [];
