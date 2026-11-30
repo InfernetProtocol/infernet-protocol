@@ -27,11 +27,13 @@ import { MICRO, numericUsdToMicro } from "./core.js";
 import { chargeIdemKey } from "./interactive.js";
 
 /** What may be billed this way. The kind is the row's label in every view. */
-export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting"]);
+export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop"]);
 
 export const USAGE_KIND_LABELS = Object.freeze({
     "live.relay": "live relay",
-    "board.meeting": "board meeting"
+    "board.meeting": "board meeting",
+    "rent.shell": "rented shell",
+    "rent.desktop": "rented desktop"
 });
 
 /**
@@ -46,7 +48,11 @@ export const HOUSE_PROVIDER = "house";
 /** Which provider each kind must name: a c0mpute node, or the house. */
 const KIND_PROVIDER = Object.freeze({
     "live.relay": "node",
-    "board.meeting": "house"
+    "board.meeting": "house",
+    // c0mpute.com rent-a-shell / rent-a-desktop (c0mpute DIP 0038): $5/day
+    // boxes on our own nodes, so the whole charge is house revenue.
+    "rent.shell": "house",
+    "rent.desktop": "house"
 });
 
 /**
