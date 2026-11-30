@@ -160,7 +160,7 @@ describe("validateUsageCharge", () => {
     });
 
     it("rejects an unknown kind", () => {
-        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer"]);
+        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run"]);
         for (const kind of ["live.transcode", "inference", "", null, undefined, 7]) {
             expect(validateUsageCharge(body({ kind }))).toMatchObject({ ok: false, status: 400 });
         }
@@ -482,6 +482,12 @@ describe("board.meeting: a house charge no node earns", () => {
         expect(validateUsageCharge(boardBody({ kind: "rent.marketer", idem_key: "mkt:m1:run:r1", cost_usd: 0.000123 })).value).toMatchObject({ kind: "rent.marketer", provider: "house", peerId: null, costMicro: 123 });
         expect(validateUsageCharge(boardBody({ kind: "rent.marketer", provider: `c0mpute:${PEER}` })).ok).toBe(false);
         expect(usageKindLabel("usage:rent.marketer")).toBe("Rented marketer");
+    });
+
+    it("exec.run is a house charge too (c0mpute DIP 0040), $0.0011 for one short command", () => {
+        expect(validateUsageCharge(boardBody({ kind: "exec.run", idem_key: "exec:exec_abc123", cost_usd: 0.0011 })).value).toMatchObject({ kind: "exec.run", provider: "house", peerId: null, costMicro: 1100 });
+        expect(validateUsageCharge(boardBody({ kind: "exec.run", provider: `c0mpute:${PEER}` })).ok).toBe(false);
+        expect(usageKindLabel("usage:exec.run")).toBe("Network exec");
     });
 
     function houseStore(chargeResult) {
