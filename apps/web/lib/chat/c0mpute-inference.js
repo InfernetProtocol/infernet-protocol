@@ -213,6 +213,17 @@ export async function c0mputeChatModels(deps = {}) {
 }
 
 /**
+ * Workers per served model ({ counts: { "<model id>": n } }) for the alias
+ * default (lib/data/chat.js aliasCandidates), or null when unknown. c0mpute's
+ * status says nothing about GPUs per model, so only the counts count.
+ */
+export async function c0mputeChatCapacity(deps = {}) {
+  if (!c0mputeJobsBridge(deps.env)) return null;
+  const summary = await fetchC0mputeInference(deps);
+  return summary ? { counts: { ...summary.models } } : null;
+}
+
+/**
  * Fit chat messages to the worker's spec rules: only system/user/assistant
  * string turns, at most 64 of them and 256 KiB of text (oldest non-system turns
  * dropped first), never ending on an assistant turn. Null when nothing is left.

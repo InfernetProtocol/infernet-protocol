@@ -8,7 +8,7 @@ import { deniedModel } from "@/lib/moderation/blocklists";
 import { explainPick, isSaturated, isOverloaded, countInflight } from "@/lib/routing/smart-pick";
 import { estimateInputTokens } from "@/lib/billing/core";
 import { freeTierAllows } from "@/lib/billing/gpu-models";
-import { c0mputeJobsBridge, c0mputeChatModels, c0mputeVirtualProvider } from "@/lib/chat/c0mpute-inference";
+import { c0mputeJobsBridge, c0mputeChatModels, c0mputeChatCapacity, c0mputeVirtualProvider } from "@/lib/chat/c0mpute-inference";
 
 /**
  * Pick a P2P provider to serve a chat job.
@@ -391,11 +391,78 @@ export function isModelAlias(modelName) {
 // 2026-11-18: alias traffic asking for it on the GPU that also held the 9B
 // evicted and reloaded the 9B on every switch, pushing jobs onto CPU nodes for
 // ~10 min. It stays second only for nodes whose operators still serve it.
+//
+// qwen2.5-coder:7b (2026-11-30): served by several CPU workers and answered a
+// plain chat in ~12 s while the 9B took 73-227 s on the three CPU nodes that
+// serve it.
 const ALIAS_PREFERENCE = [
-  "eriktonon/qwen3.8-uncensored:9b", "qwen2.5:7b", "llama3.1:8b", "gemma3:4b",
+  "eriktonon/qwen3.8-uncensored:9b", "qwen2.5:7b", "llama3.1:8b", "qwen2.5-coder:7b", "gemma3:4b",
   "llama3.2:3b", "llama-3.2-3b:latest", "qwen2.5:3b",
   "llama3.2:1b", "llama-3.2-1b:latest", "qwen2.5:1.5b", "qwen2.5:0.5b"
 ];
+
+/** Live nodes a default model needs when none of them has a GPU. */
+export const ALIAS_MIN_NODES = 3;
+
+/**
+ * ALIAS_PREFERENCE narrowed to models the network can actually carry: at
+ * least one live serving node has a GPU, or at least ALIAS_MIN_NODES live
+ * nodes serve it. Order is kept. With no capacity info, or when nothing
+ * qualifies, the full list (the order before 2026-11-30).
+ *
+ * Why: "auto" and no-model chats resolved to the house 9B first, which only
+ * ~3 CPU nodes served, one chat slot each: answers took 73-227 s or ended
+ * "Network is busy" (c0mpute #503) while qwen2.5-coder:7b answered in ~12 s.
+ *
+ * @param {{ counts?: Record<string, number>, gpu?: Iterable<string> } | null} capacity
+ *   counts: live nodes per served model name; gpu: model names some live GPU node serves.
+ */
+export function aliasCandidates(capacity, { minNodes = ALIAS_MIN_NODES } = {}) {
+  const counts = capacity?.counts && typeof capacity.counts === "object" ? capacity.counts : null;
+  const gpu = capacity?.gpu ? [...capacity.gpu] : [];
+  if (!counts && gpu.length === 0) return ALIAS_PREFERENCE;
+  const names = counts ? Object.keys(counts) : [];
+  const ok = ALIAS_PREFERENCE.filter((m) => {
+    if (gpu.length > 0 && matchServedModel(gpu, m) !== null) return true;
+    const name = names.length > 0 ? matchServedModel(names, m) : null;
+    return name !== null && Number(counts[name]) >= minNodes;
+  });
+  return ok.length > 0 ? ok : ALIAS_PREFERENCE;
+}
+
+/** Live-node capacity per model from providers rows (counts, and models a GPU node serves). */
+export function providerCapacity(rows) {
+  const counts = {};
+  const gpu = new Set();
+  for (const p of rows ?? []) {
+    const specs = p?.specs ?? {};
+    const vram = Number(specs?.load?.vram?.total_gb);
+    const hasGpu = Number(specs.gpu_count) > 0 || (Number.isFinite(vram) && vram > 0);
+    for (const m of servedModelsOf(p)) {
+      counts[m] = (counts[m] ?? 0) + 1;
+      if (hasGpu) gpu.add(m);
+    }
+  }
+  return { counts, gpu };
+}
+
+/** Capacity of the live provider daemons (null when it cannot be read). */
+async function liveProviderCapacity() {
+  try {
+    const supabase = getSupabaseServerClient();
+    const twoMinAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    const { data, error } = await supabase
+      .from("providers")
+      .select("specs")
+      .eq("status", "available")
+      .is("disabled_at", null)
+      .gte("last_seen", twoMinAgo);
+    if (error) return null;
+    return providerCapacity(data ?? []);
+  } catch {
+    return null;
+  }
+}
 const REASONING_MODEL_RE = /^(?:qwen3|deepseek-r1|qwq|phi4-reasoning|magistral)|think/i;
 
 // Model filter for the router: everything, unless the caller is on the free
@@ -428,7 +495,7 @@ const NOT_A_DEFAULT_RE = /^hf\.co\/|abliterated|uncensored/i;
  * A named model must be served there (under any of its names); no model or an
  * alias gets the best general chat model, ranked like provider models.
  */
-export function c0mputeModelFor(served, modelName, allow = ALLOW_ANY) {
+export function c0mputeModelFor(served, modelName, allow = ALLOW_ANY, capacity = null) {
   if (!Array.isArray(served) || served.length === 0) return null;
   if (typeof modelName === "string" && modelName && !isModelAlias(modelName)) {
     const hit = matchServedModel(served, modelName);
@@ -436,7 +503,7 @@ export function c0mputeModelFor(served, modelName, allow = ALLOW_ANY) {
   }
   served = served.filter(allow);
   if (served.length === 0) return null;
-  for (const m of ALIAS_PREFERENCE) {
+  for (const m of aliasCandidates(capacity)) {
     const hit = matchServedModel(served, m);
     if (hit) return hit;
   }
@@ -602,7 +669,8 @@ export async function createChatJob({
   let c0mputeModel = null;
   if (c0mputeEligible({ providerId, e2e, pinned, distributed, reservationId, batchItemId, minTrustTier, messages, excludeProviderIds })
       && c0mputeJobsBridge()) {
-    c0mputeModel = c0mputeModelFor(await c0mputeChatModels(), modelName, allow);
+    const needsDefault = !modelName || isModelAlias(modelName);
+    c0mputeModel = c0mputeModelFor(await c0mputeChatModels(), modelName, allow, needsDefault ? await c0mputeChatCapacity() : null);
     if (c0mputeModel) {
       if (modelName && modelName !== c0mputeModel) requestedModel = modelName;
       servedModel = c0mputeModel;
@@ -614,7 +682,7 @@ export async function createChatJob({
     // whatever the first node picked serves. Unpinned chats were landing on
     // qwen2.5:0.5b, which parroted history and called itself Alibaba's
     // model while qwen2.5:7b sat idle on another node (2026-11-11).
-    for (const preferred of ALIAS_PREFERENCE) {
+    for (const preferred of aliasCandidates(await liveProviderCapacity())) {
       if (!allow(preferred)) continue;
       p2pProvider = await pickChatProvider({ modelName: preferred, minTrustTier, excludeProviderIds, reserve: true });
       if (p2pProvider) {
