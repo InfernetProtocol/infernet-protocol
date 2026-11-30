@@ -95,6 +95,11 @@ export function validateVideoRequest(body) {
   return { ok: true, spec };
 }
 
+/** The same clip moved to `model` (a fallback when no GPU online runs the asked-for one). */
+export function clipOnModel(long, model) {
+  return { ...long, model, shots: shotCount(long.seconds, model, { fallback: true }) };
+}
+
 /**
  * Adult (18+) jobs: only from a trusted client (which verified the person's
  * 18+ attestation, e.g. c0mpute.com) and only on a paid balance, never the

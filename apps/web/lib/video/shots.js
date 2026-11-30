@@ -24,6 +24,18 @@ export const SHOT_MODELS = Object.freeze({
   "wan2.2-t2v-a14b": { frames: 121, fps: 24 }
 });
 
+/**
+ * Models a clip only runs on as a fallback (no GPU online for the default):
+ * Wan 2.1 1.3B fits a 12 GB card; 81 frames is its trained length (5 s at 16 fps).
+ * Asked for by name, 1.3B stays a one-shot draft.
+ */
+export const FALLBACK_SHOT_MODELS = Object.freeze({
+  "wan2.1-t2v-1.3b": { frames: 81, fps: 16 }
+});
+
+/** Frames/fps of one shot on `model`, or null when it is not a clip model. */
+export const shotTiming = (model) => SHOT_MODELS[model] ?? FALLBACK_SHOT_MODELS[model] ?? null;
+
 /** Wan's own recommended negative prompt (quality), in English. */
 export const BASE_NEGATIVE =
   "blurry, low quality, low resolution, jpeg artifacts, distorted, deformed, disfigured, bad anatomy, extra limbs, extra legs, " +
@@ -116,8 +128,8 @@ export function shotSteps(env = process.env) {
 }
 
 /** How many shots a clip of `seconds` is cut from on `model`. */
-export function shotCount(seconds, model) {
-  const m = SHOT_MODELS[model];
+export function shotCount(seconds, model, { fallback = false } = {}) {
+  const m = SHOT_MODELS[model] ?? (fallback ? FALLBACK_SHOT_MODELS[model] : null);
   if (!m) return 1;
   const per = (m.frames - 1) / m.fps; // 5 s
   return Math.max(1, Math.min(MAX_SHOTS, Math.round(clampSeconds(seconds) / per)));

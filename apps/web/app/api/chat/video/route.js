@@ -5,7 +5,8 @@ import { runGatewayJob, gatewayError, readLimitedBody, speechGateway, errorJson 
 import { resolveBillingCaller, authorizeInteractive, chargeImageJob } from "@/lib/data/interactive-billing";
 import { consumeFreeQuery } from "@/lib/data/free-tier";
 import { freeLimitMessage } from "@/lib/billing/free-tier";
-import { adultRefusal, passthroughStatus, validateVideoRequest } from "@/lib/billing/video";
+import { adultRefusal, clipOnModel, passthroughStatus, validateVideoRequest } from "@/lib/billing/video";
+import { onlineVideoModels, pickVideoModel } from "@/lib/video/capacity";
 import { startImageJob } from "@/lib/chat/image-jobs";
 import { busyMeter, computePriceMicro, estimatePriceMicro } from "@/lib/billing/compute-price";
 import { clipJobs, clipMaxRunning, startClip } from "@/lib/video/clip-run";
@@ -46,7 +47,21 @@ export async function POST(request) {
   }
   const parsed = validateVideoRequest(body);
   if (!parsed.ok) return errorJson(parsed.error, 400);
-  const long = parsed.long ?? null;
+  let long = parsed.long ?? null;
+  // Only a model some GPU online can run: with none, a job sat "queued" until cancelled
+  // (49 min on 2026-11-30). The default falls back to the best online model and says so.
+  const picked = pickVideoModel({
+    model: parsed.spec.model,
+    explicit: body?.model !== undefined && body?.model !== null,
+    adult: body?.adult === true,
+    online: await onlineVideoModels()
+  });
+  if (!picked.ok) return errorJson(picked.error, 503);
+  const fallback = picked.fallback ?? null;
+  if (fallback) {
+    parsed.spec.model = fallback.to;
+    if (long) long = { ...clipOnModel(long, fallback.to), note: fallback.reason };
+  }
   if (long) {
     if (!hasFfmpeg()) return errorJson("Long clips are not available on this server (no ffmpeg)", 503);
     if (clipJobs.running() >= clipMaxRunning()) return errorJson("Every video slot is busy; try again in a few minutes", 503);
@@ -92,7 +107,7 @@ export async function POST(request) {
     const billingRecord = { mode: billing.mode, userId: payer.userId ?? null };
     const id = startClip(long, billingRecord);
     return Response.json(
-      { id, status: "pending", model: long.model, seconds: long.seconds, shots: long.shots, poll: `/api/chat/video/${id}`, video: `/api/chat/video/${id}/video` },
+      { id, status: "pending", model: long.model, seconds: long.seconds, shots: long.shots, ...(fallback ? { fallback, note: fallback.reason } : {}), poll: `/api/chat/video/${id}`, video: `/api/chat/video/${id}/video` },
       { status: 202, headers: { "cache-control": "no-store" } }
     );
   }
