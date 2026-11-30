@@ -22,6 +22,12 @@
  *   4. Reputation below LOW_REPUTATION demotes a provider to the bottom of its
  *      load group; then higher score, higher reputation, and exact ties are
  *      broken at random so equal nodes share the traffic.
+ *   5. The pick is a weighted random draw among the near-best: providers in
+ *      the top one's load group and reputation band whose score is within
+ *      NEAR_BEST_RATIO (1.5x) of the top score, weighted by score. A node
+ *      clearly faster than the rest still takes the job; comparable nodes
+ *      share it. Before 2026-11-30 the top-ranked node took every job while
+ *      it had a free slot, so sequential chats all landed on one node.
  *
  * Before 2026-11-09 the ranking sorted by speed tier first, so the single
  * fastest CPU node took every job until it had 4 in flight, and the other
@@ -36,6 +42,8 @@ export const HIGH_GPU_UTILIZATION_PCT = 95;
 const LOW_REPUTATION = 20;
 const UNMEASURED_SPEED_RATIO = 0.75;
 const UNMEASURED_SPEED_DEFAULT = 1;
+/** Providers scoring within this ratio of the top one share the draw. */
+export const NEAR_BEST_RATIO = 1.5;
 
 function num(v) {
     if (v === null || v === undefined || v === "") return null;
@@ -121,6 +129,10 @@ function reputationOf(p) {
  * assigned/running job count. Returns a new array.
  */
 export function rankProviders(candidates, inflight = {}, rng = Math.random) {
+    return keyedRanking(candidates, inflight, rng).map((k) => k.p);
+}
+
+function keyedRanking(candidates, inflight, rng) {
     const list = (candidates ?? []).filter(Boolean);
     const unmeasured = assumedSpeed(list);
     const keyed = list.map((p) => ({
@@ -139,13 +151,58 @@ export function rankProviders(candidates, inflight = {}, rng = Math.random) {
         || (b.rep - a.rep)
         || (a.jitter - b.jitter)
     );
-    return keyed.map((k) => k.p);
+    return keyed;
+}
+
+/** True when ranked entry `k` may share the draw with the top entry `top`. */
+function isNearBest(k, top) {
+    if (k.group !== top.group || k.lowRep !== top.lowRep) return false;
+    if (!(top.score > 0)) return k.score === top.score;
+    return k.score * NEAR_BEST_RATIO > top.score;
+}
+
+/**
+ * The pick and why: the candidates ranked best first with the numbers that
+ * ranked them, how many shared the draw, and the one drawn.
+ *
+ * The draw is weighted by score without extra random numbers
+ * (Efraimidis-Spirakis: the largest u^(1/score) wins, u = 1 - the
+ * candidate's own jitter), so a fixed rng still picks the top-scored node.
+ */
+export function explainPick(candidates, inflight = {}, rng = Math.random) {
+    const keyed = keyedRanking(candidates, inflight, rng);
+    if (keyed.length === 0) return { pick: null, ranked: [], nearBest: 0 };
+    const top = keyed[0];
+    const pool = keyed.filter((k) => isNearBest(k, top));
+    let chosen = top;
+    let bestKey = -Infinity;
+    for (const k of pool) {
+        const weight = k.score > 0 ? k.score : 1e-9;
+        const u = Math.min(1, Math.max(1e-12, 1 - k.jitter));
+        const key = Math.log(u) / weight;
+        if (key > bestKey) {
+            bestKey = key;
+            chosen = k;
+        }
+    }
+    const ranked = keyed.map((k) => ({
+        id: k.p?.id ?? null,
+        name: k.p?.name ?? null,
+        group: k.group === 0 ? "free" : k.group === 1 ? "busy" : "full",
+        score: Math.round(k.score * 1000) / 1000,
+        tps: capabilityOf(k.p),
+        active: activeOf(k.p, inflight),
+        cap: capOf(k.p),
+        reputation: k.rep,
+        near_best: pool.includes(k),
+        chosen: k === chosen
+    }));
+    return { pick: chosen.p, ranked, nearBest: pool.length };
 }
 
 /** The provider a new job should go to, or null when there are none. */
 export function smartPick(candidates, inflight = {}, rng = Math.random) {
-    const ranked = rankProviders(candidates, inflight, rng);
-    return ranked[0] ?? null;
+    return explainPick(candidates, inflight, rng).pick;
 }
 
 /** Count live jobs per provider from rows of { provider_id }. */
