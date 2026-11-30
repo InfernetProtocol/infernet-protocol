@@ -20,6 +20,7 @@ export const dynamic = "force-dynamic";
  *   { idem_key, kind: "exec.run", cost_usd, provider: "house", meta? }   (c0mpute exec, one command per charge, house revenue)
  *   { idem_key, kind: "rent.browser", cost_usd, provider: "house", meta? }   (c0mpute browser sessions, house revenue)
  *   { idem_key, kind: "rent.builder", cost_usd, provider: "house", meta? }   (c0mpute rent-a-builder, house revenue)
+ *   { idem_key, kind: "rent.mac", cost_usd, provider: "house", meta? }   (c0mpute rent-a-mac, by the day, house revenue)
  *
  *   200 { data: { charged: true, cost_usd, operator_usd, fee_usd, balance_usd } }
  *   200 { data: { charged: false, reason: "insufficient_balance" | "no_account", balance_usd } }
