@@ -160,7 +160,7 @@ describe("validateUsageCharge", () => {
     });
 
     it("rejects an unknown kind", () => {
-        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop"]);
+        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer"]);
         for (const kind of ["live.transcode", "inference", "", null, undefined, 7]) {
             expect(validateUsageCharge(body({ kind }))).toMatchObject({ ok: false, status: 400 });
         }
@@ -476,6 +476,12 @@ describe("board.meeting: a house charge no node earns", () => {
         }
         expect(usageKindLabel("usage:rent.shell")).toBe("Rented shell");
         expect(usageKindLabel("usage:rent.desktop")).toBe("Rented desktop");
+    });
+
+    it("rent.marketer is a house charge too (c0mpute DIP 0039), down to a micro-dollar", () => {
+        expect(validateUsageCharge(boardBody({ kind: "rent.marketer", idem_key: "mkt:m1:run:r1", cost_usd: 0.000123 })).value).toMatchObject({ kind: "rent.marketer", provider: "house", peerId: null, costMicro: 123 });
+        expect(validateUsageCharge(boardBody({ kind: "rent.marketer", provider: `c0mpute:${PEER}` })).ok).toBe(false);
+        expect(usageKindLabel("usage:rent.marketer")).toBe("Rented marketer");
     });
 
     function houseStore(chargeResult) {
