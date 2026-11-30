@@ -37,7 +37,7 @@ vi.mock("@/lib/supabase/server", () => ({ getSupabaseServerClient: () => fakeCli
 vi.mock("@/lib/encrypt", () => ({ encryptJSON: (v) => v, decryptJSON: (v) => v }));
 
 const c0 = await import("@/lib/chat/c0mpute-inference");
-const { createChatJob, c0mputeModelFor, gpuModelFilter, listChatModels, c0mputeEligible, C0MPUTE_ROUTE } = await import("@/lib/data/chat");
+const { createChatJob, c0mputeModelFor, gpuModelFilter, listChatModels, c0mputeEligible, C0MPUTE_ROUTE, aliasCandidates, providerCapacity, ALIAS_MIN_NODES } = await import("@/lib/data/chat");
 const { assignC0mputeJob, routeC0mputeMiss, settleC0mputeJob, c0mputeNodeId, isPeerId } = await import("@/lib/data/chat-c0mpute");
 const { llmProvidersCard } = await import("@/lib/data/network-nodes");
 
@@ -384,6 +384,42 @@ describe("wait budget", () => {
     });
 });
 
+describe("alias default needs capacity (2026-11-30)", () => {
+    // The 2026-11-30 network: the house 9B on 2 CPU workers, qwen2.5-coder:7b on 4, qwen2.5:0.5b on 5.
+    const served = ["eriktonon/qwen3.8-uncensored:9b", "qwen2.5-coder:7b", "qwen2.5:0.5b", "qwen3:4b"];
+    const counts = { "eriktonon/qwen3.8-uncensored:9b": 2, "qwen2.5-coder:7b": 4, "qwen2.5:0.5b": 5, "qwen3:4b": 4 };
+
+    it("skips a default model too few CPU nodes serve, in preference order", () => {
+        expect(c0mputeModelFor(served, undefined, undefined, { counts })).toBe("qwen2.5-coder:7b");
+        expect(c0mputeModelFor(served, "auto", undefined, { counts })).toBe("qwen2.5-coder:7b");
+        // A named model is never rerouted.
+        expect(c0mputeModelFor(served, "eriktonon/qwen3.8-uncensored:9b", undefined, { counts })).toBe("eriktonon/qwen3.8-uncensored:9b");
+    });
+
+    it("a model a GPU node serves qualifies on one node", () => {
+        expect(c0mputeModelFor(served, undefined, undefined, { counts, gpu: ["eriktonon/qwen3.8-uncensored:9b"] })).toBe("eriktonon/qwen3.8-uncensored:9b");
+    });
+
+    it("falls back to the old order when nothing qualifies or capacity is unknown", () => {
+        expect(c0mputeModelFor(served, undefined, undefined, { counts: { "eriktonon/qwen3.8-uncensored:9b": 1, "qwen2.5-coder:7b": 1 } })).toBe("eriktonon/qwen3.8-uncensored:9b");
+        expect(c0mputeModelFor(served, undefined)).toBe("eriktonon/qwen3.8-uncensored:9b");
+        expect(aliasCandidates(null)[0]).toBe("eriktonon/qwen3.8-uncensored:9b");
+        expect(ALIAS_MIN_NODES).toBe(3);
+    });
+
+    it("providerCapacity counts live daemons per model and marks GPU ones", () => {
+        const cap = providerCapacity([
+            { specs: { served_models: ["qwen2.5:0.5b", "gemma3:4b"], gpu_count: 1 } },
+            { specs: { served_models: ["qwen2.5:0.5b"], load: { vram: { total_gb: 0 } } } },
+            { specs: {} }
+        ]);
+        expect(cap.counts).toEqual({ "qwen2.5:0.5b": 2, "gemma3:4b": 1 });
+        expect([...cap.gpu].sort()).toEqual(["gemma3:4b", "qwen2.5:0.5b"]);
+        // gemma3:4b has a GPU node: it qualifies on one node, ahead of the 0.5b.
+        expect(aliasCandidates(cap)).toEqual(["gemma3:4b", "qwen2.5:0.5b"]);
+    });
+});
+
 describe("c0mputeModelFor", () => {
     const served = ["hf.co/profullstack/tax-guy-agent-GGUF:latest", "huihui_ai/qwen3.5-abliterated:9b", "qwen2.5:0.5b", "qwen2.5:7b", "qwen3:4b"];
 
@@ -494,7 +530,8 @@ describe("createChatJob and c0mpute", () => {
         const { source, job, requestedModel, route } = await createChatJob({ messages, modelName: "gpt-4o-mini" });
         expect(source).toBe("p2p");
         expect(route).toBe("c0mpute");
-        expect(job.model_name).toBe("qwen2.5:7b");
+        // qwen2.5:7b is on only 2 CPU workers (under ALIAS_MIN_NODES): the alias takes the 0.5b on 4.
+        expect(job.model_name).toBe("qwen2.5:0.5b");
         expect(requestedModel).toBe("gpt-4o-mini");
         expect(job.input_spec.nim_ok).toBe(true);
     });
