@@ -16,6 +16,7 @@ export const dynamic = "force-dynamic";
  *   { idem_key, kind: "live.relay", cost_usd, provider: "c0mpute:<peer_id>", meta? }
  *   { idem_key, kind: "board.meeting", cost_usd, provider: "house", meta? }   (no node: house revenue)
  *   { idem_key, kind: "rent.shell" | "rent.desktop", cost_usd, provider: "house", meta? }   (c0mpute rentals, house revenue)
+ *   { idem_key, kind: "rent.marketer", cost_usd, provider: "house", meta? }   (c0mpute rent-a-marketer, house revenue)
  *
  *   200 { data: { charged: true, cost_usd, operator_usd, fee_usd, balance_usd } }
  *   200 { data: { charged: false, reason: "insufficient_balance" | "no_account", balance_usd } }
