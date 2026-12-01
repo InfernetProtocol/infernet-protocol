@@ -27,7 +27,7 @@ import { MICRO, numericUsdToMicro } from "./core.js";
 import { chargeIdemKey } from "./interactive.js";
 
 /** What may be billed this way. The kind is the row's label in every view. */
-export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback"]);
+export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer"]);
 
 export const USAGE_KIND_LABELS = Object.freeze({
     "live.relay": "live relay",
@@ -39,6 +39,7 @@ export const USAGE_KIND_LABELS = Object.freeze({
     "rent.browser": "browser session",
     "rent.builder": "rented builder",
     "rent.mac": "rented Mac",
+    "rent.mac.peer": "rented Mac (peer)",
     "dbml.call": "DBML call",
     "social.plan": "Myna Studio plan",
     "ai.fallback": "AI fallback"
@@ -85,7 +86,10 @@ const KIND_PROVIDER = Object.freeze({
     // c0mpute.com /api/v1/ai/text: an answer the c0mpute network could not give
     // in time, written by OpenAI or Anthropic on the house account and billed
     // at 2x its list-price cost; house revenue, no node earns it.
-    "ai.fallback": "house"
+    "ai.fallback": "house",
+    // c0mpute.com rent-a-mac on a peer's Mac (c0mpute DIP 0044, "Peer Macs"):
+    // the Mac's owner earns the charge minus the fee, like any node work.
+    "rent.mac.peer": "node"
 });
 
 /**
