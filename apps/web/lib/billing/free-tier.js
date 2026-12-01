@@ -187,6 +187,8 @@ export function looksLikeBot(bot, threshold = DEFAULT_BOT_THRESHOLD) {
 
 /** Where someone learns to run a node. */
 export const RUN_A_NODE_URL = "https://infernetprotocol.com/getting-started#operate";
+/** Where a person adds credit (the 429 links it and returns it as top_up_url). */
+export const TOP_UP_URL = "https://infernetprotocol.com/dashboard/billing";
 
 /**
  * A 429 body that tells the caller what to do about it.
@@ -202,11 +204,12 @@ export function freeLimitMessage(limit, { operator = false, operatorLimit = DEFA
     // person's own ten: say so, or they would be told they used ten they did not.
     if (reason === "origin_ceiling") {
         return "this app's free queries for today are used up. "
-            + "Top up a compute balance to keep going: POST /api/v1/billing/topup.";
+            + `Top up a compute balance to keep going: ${TOP_UP_URL} (any coin or PayPal; API: POST /api/v1/billing/topup).`;
     }
+    // A person reads this in a chat window, so the link comes first; API callers still get the endpoints.
     let m = `free daily limit reached (${limit} ${limit === 1 ? "query" : "queries"} a day). `
-        + "Top up a compute balance to keep going, or spend what your nodes earned: "
-        + "POST /api/v1/billing/topup, or /api/v1/billing/fund-from-earnings.";
+        + `Top up a compute balance to keep going: ${TOP_UP_URL} (any coin or PayPal, from $5), `
+        + "or spend what your nodes earned. API: POST /api/v1/billing/topup or /api/v1/billing/fund-from-earnings.";
     if (!operator && Number.isInteger(operatorLimit) && operatorLimit > limit) {
         m += ` Or run an Infernet node to get ${operatorLimit} free queries a day: ${RUN_A_NODE_URL}`;
     }

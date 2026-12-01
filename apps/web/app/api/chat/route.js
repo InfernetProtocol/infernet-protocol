@@ -5,7 +5,7 @@ import { bearerFrom } from "@/lib/reservations/core";
 import { checkChatLimit, wantsP2pOnly, trustedClientFor, paidLimit } from "@/lib/trusted-clients";
 import { resolveBillingCaller, authorizeInteractive } from "@/lib/data/interactive-billing";
 import { consumeFreeQuery } from "@/lib/data/free-tier";
-import { freeLimitMessage } from "@/lib/billing/free-tier";
+import { freeLimitMessage, TOP_UP_URL } from "@/lib/billing/free-tier";
 import { consumeChatRetryToken } from "@/lib/chat/retry-token";
 import { requestUser } from "@/lib/auth/request-user";
 import { pluginChatResponse } from "@/lib/plugins/chat-loop";
@@ -98,6 +98,7 @@ export async function POST(request) {
       if (!free.ok) {
         return err(429, freeLimitMessage(free.limit, free), {
           free_limit_per_day: free.limit,
+          top_up_url: TOP_UP_URL,
           used_today: free.used,
           resetAt: new Date(Date.now() + free.retryAfter * 1000).toISOString(),
           topUp: "POST /api/v1/billing/topup, or move node earnings in with POST /api/v1/billing/fund-from-earnings"
