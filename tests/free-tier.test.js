@@ -6,6 +6,7 @@ import {
     freeSubject,
     looksLikeBot,
     freeLimitMessage,
+    TOP_UP_URL,
     secondsUntilReset
 } from "../apps/web/lib/billing/free-tier.js";
 
@@ -116,6 +117,14 @@ describe("the refusal", () => {
         expect(m).toContain("10 queries a day");
         expect(m).toMatch(/top up/i);
         expect(m).toMatch(/earned/i);
+    });
+
+    it("gives a person a link to add credit, and API callers the endpoint", () => {
+        const m = freeLimitMessage(10);
+        expect(m).toContain(TOP_UP_URL);
+        expect(TOP_UP_URL).toBe("https://infernetprotocol.com/dashboard/billing");
+        expect(m.indexOf(TOP_UP_URL)).toBeLessThan(m.indexOf("POST /api/v1/billing/topup"));
+        expect(freeLimitMessage(10, { reason: "origin_ceiling" })).toContain(TOP_UP_URL);
     });
 
     it("reads correctly at one", () => {

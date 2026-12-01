@@ -11,7 +11,7 @@ import { checkChatLimit, wantsP2pOnly } from "@/lib/trusted-clients";
 import { trustedClientFor, paidLimit } from "@/lib/trusted-clients";
 import { resolveBillingCaller, authorizeInteractive } from "@/lib/data/interactive-billing";
 import { consumeFreeQuery } from "@/lib/data/free-tier";
-import { freeLimitMessage } from "@/lib/billing/free-tier";
+import { freeLimitMessage, TOP_UP_URL } from "@/lib/billing/free-tier";
 import { initialRouteInfo, applyRouteEvent, routeHeaders, routeComment } from "@/lib/chat/route-info";
 
 export const runtime = "nodejs";
@@ -119,6 +119,7 @@ export async function POST(request) {
         if (!free.ok) {
             return err(429, freeLimitMessage(free.limit, free), {
                 free_limit_per_day: free.limit,
+                top_up_url: TOP_UP_URL,
                 used_today: free.used,
                 retry_after_seconds: free.retryAfter,
                 top_up: "POST /api/v1/billing/topup"
