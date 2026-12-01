@@ -160,7 +160,7 @@ describe("validateUsageCharge", () => {
     });
 
     it("rejects an unknown kind", () => {
-        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback"]);
+        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer"]);
         for (const kind of ["live.transcode", "inference", "", null, undefined, 7]) {
             expect(validateUsageCharge(body({ kind }))).toMatchObject({ ok: false, status: 400 });
         }
@@ -506,6 +506,12 @@ describe("board.meeting: a house charge no node earns", () => {
         expect(validateUsageCharge(boardBody({ kind: "rent.mac", idem_key: "rent:rent_abc12345:start:0", cost_usd: 48 })).value).toMatchObject({ kind: "rent.mac", provider: "house", peerId: null, costMicro: 48_000_000 });
         expect(validateUsageCharge(boardBody({ kind: "rent.mac", provider: `c0mpute:${PEER}` })).ok).toBe(false);
         expect(usageKindLabel("usage:rent.mac")).toBe("Rented Mac");
+    });
+
+    it("rent.mac.peer is node work: a peer's Mac earns the charge (c0mpute DIP 0044, Peer Macs)", () => {
+        expect(validateUsageCharge(boardBody({ kind: "rent.mac.peer", idem_key: "rent:rent_abc12345:start:0", cost_usd: 48, provider: `c0mpute:${PEER}` })).value).toMatchObject({ kind: "rent.mac.peer", peerId: PEER, costMicro: 48_000_000 });
+        expect(validateUsageCharge(boardBody({ kind: "rent.mac.peer", provider: "house" })).ok).toBe(false);
+        expect(usageKindLabel("usage:rent.mac.peer")).toBe("Rented Mac (peer)");
     });
 
     it("social.plan and ai.fallback are house charges (Myna Studio plans; c0mpute AI answers a paid provider wrote, at 2x list price)", () => {
