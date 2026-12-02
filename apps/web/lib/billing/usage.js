@@ -27,7 +27,7 @@ import { MICRO, numericUsdToMicro } from "./core.js";
 import { chargeIdemKey } from "./interactive.js";
 
 /** What may be billed this way. The kind is the row's label in every view. */
-export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs"]);
+export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu"]);
 
 export const USAGE_KIND_LABELS = Object.freeze({
     "live.relay": "live relay",
@@ -44,7 +44,8 @@ export const USAGE_KIND_LABELS = Object.freeze({
     "social.plan": "Myna Studio plan",
     "ai.fallback": "AI fallback",
     "tools.call": "tool call",
-    "rent.w3bs": "rented W3BS OS box"
+    "rent.w3bs": "rented W3BS OS box",
+    "rent.gpu": "rented GPU"
 });
 
 /**
@@ -97,7 +98,11 @@ const KIND_PROVIDER = Object.freeze({
     "tools.call": "house",
     // c0mpute.com rent-a-W3BS-OS box (c0mpute DIP 0038, kind w3bs): an SSH box
     // on the w3bs.org/os:shell image, $1/day on our own nodes; house revenue.
-    "rent.w3bs": "house"
+    "rent.w3bs": "house",
+    // c0mpute.com rent-a-gpu: a cloud GPU box (Vast.ai, Thunder Compute) rented
+    // on the house account and sold by the hour; house revenue (the provider
+    // bill is not in this ledger).
+    "rent.gpu": "house"
 });
 
 /**
