@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
  *   X-Infernet-Billed-Subject: <CoinPay sub> who pays
  *   { idem_key, kind: "live.relay", cost_usd, provider: "c0mpute:<peer_id>", meta? }
  *   { idem_key, kind: "board.meeting", cost_usd, provider: "house", meta? }   (no node: house revenue)
- *   { idem_key, kind: "rent.shell" | "rent.desktop", cost_usd, provider: "house", meta? }   (c0mpute rentals, house revenue)
+ *   { idem_key, kind: "rent.shell" | "rent.desktop" | "rent.w3bs", cost_usd, provider: "house", meta? }   (c0mpute rentals, house revenue)
  *   { idem_key, kind: "rent.marketer", cost_usd, provider: "house", meta? }   (c0mpute rent-a-marketer, house revenue)
  *   { idem_key, kind: "exec.run", cost_usd, provider: "house", meta? }   (c0mpute exec, one command per charge, house revenue)
  *   { idem_key, kind: "rent.browser", cost_usd, provider: "house", meta? }   (c0mpute browser sessions, house revenue)
