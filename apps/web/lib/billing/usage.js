@@ -27,7 +27,7 @@ import { MICRO, numericUsdToMicro } from "./core.js";
 import { chargeIdemKey } from "./interactive.js";
 
 /** What may be billed this way. The kind is the row's label in every view. */
-export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call"]);
+export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs"]);
 
 export const USAGE_KIND_LABELS = Object.freeze({
     "live.relay": "live relay",
@@ -43,7 +43,8 @@ export const USAGE_KIND_LABELS = Object.freeze({
     "dbml.call": "DBML call",
     "social.plan": "Myna Studio plan",
     "ai.fallback": "AI fallback",
-    "tools.call": "tool call"
+    "tools.call": "tool call",
+    "rent.w3bs": "rented W3BS OS box"
 });
 
 /**
@@ -93,7 +94,10 @@ const KIND_PROVIDER = Object.freeze({
     "rent.mac.peer": "node",
     // c0mpute.com tools (server-run tool calls with linked accounts, and the
     // keyless fleet tools): one charge per successful call, house revenue.
-    "tools.call": "house"
+    "tools.call": "house",
+    // c0mpute.com rent-a-W3BS-OS box (c0mpute DIP 0038, kind w3bs): an SSH box
+    // on the w3bs.org/os:shell image, $1/day on our own nodes; house revenue.
+    "rent.w3bs": "house"
 });
 
 /**
