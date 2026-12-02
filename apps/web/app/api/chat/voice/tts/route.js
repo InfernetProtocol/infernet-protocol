@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
 import { fetchSpeechGateway, readLimitedBody, speechGateway, errorJson } from "@/lib/chat/speech-service";
 
@@ -5,9 +6,25 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const limit = rateLimit({ windowMs: 60 * 60 * 1000, max: 40 });
+// Server-side apps (web.critic renders promo videos on c0mpute Apps, whose
+// sandbox cannot reach the private speech gateway) send a key from
+// VOICE_API_KEYS as a Bearer and get their own, larger hourly bucket.
+const keyed = rateLimit({ windowMs: 60 * 60 * 1000, max: Number(process.env.VOICE_API_KEY_MAX_PER_HOUR || 1500) });
+
+const sha = (v) => createHash("sha256").update(String(v)).digest();
+
+/** The bucket id for a valid VOICE_API_KEYS Bearer, or null. Constant-time compare. */
+function voiceKeyBucket(request, env = process.env) {
+  const keys = String(env.VOICE_API_KEYS || "").split(",").map((k) => k.trim()).filter(Boolean);
+  const m = /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization") || "");
+  if (!keys.length || !m) return null;
+  const got = sha(m[1]);
+  return keys.some((k) => timingSafeEqual(sha(k), got)) ? `key:${got.toString("hex").slice(0, 16)}` : null;
+}
 
 export async function POST(request) {
-  const rate = limit.check(getClientIp(request));
+  const bucket = voiceKeyBucket(request);
+  const rate = bucket ? keyed.check(bucket) : limit.check(getClientIp(request));
   if (!rate.ok) return errorJson("Voice rate limit exceeded — try again later", 429);
   if (!speechGateway()) return errorJson("Voice mode is not configured", 503);
   if (Number(request.headers.get("content-length") ?? 0) > 24 * 1024) {
