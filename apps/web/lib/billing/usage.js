@@ -27,7 +27,7 @@ import { MICRO, numericUsdToMicro } from "./core.js";
 import { chargeIdemKey } from "./interactive.js";
 
 /** What may be billed this way. The kind is the row's label in every view. */
-export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer"]);
+export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call"]);
 
 export const USAGE_KIND_LABELS = Object.freeze({
     "live.relay": "live relay",
@@ -42,7 +42,8 @@ export const USAGE_KIND_LABELS = Object.freeze({
     "rent.mac.peer": "rented Mac (peer)",
     "dbml.call": "DBML call",
     "social.plan": "Myna Studio plan",
-    "ai.fallback": "AI fallback"
+    "ai.fallback": "AI fallback",
+    "tools.call": "tool call"
 });
 
 /**
@@ -89,7 +90,10 @@ const KIND_PROVIDER = Object.freeze({
     "ai.fallback": "house",
     // c0mpute.com rent-a-mac on a peer's Mac (c0mpute DIP 0044, "Peer Macs"):
     // the Mac's owner earns the charge minus the fee, like any node work.
-    "rent.mac.peer": "node"
+    "rent.mac.peer": "node",
+    // c0mpute.com tools (server-run tool calls with linked accounts, and the
+    // keyless fleet tools): one charge per successful call, house revenue.
+    "tools.call": "house"
 });
 
 /**

@@ -24,6 +24,7 @@ export const dynamic = "force-dynamic";
  *   { idem_key, kind: "dbml.call", cost_usd, provider: "c0mpute:<peer_id>", meta? }   (c0mpute dbml, one schema call, the serving node earns)
  *   { idem_key, kind: "social.plan", cost_usd, provider: "house", meta? }   (Myna Studio plan via c0mpute app billing, house revenue)
  *   { idem_key, kind: "ai.fallback", cost_usd, provider: "house", meta? }   (c0mpute /api/v1/ai/text: an OpenAI/Anthropic answer at 2x list price, house revenue)
+ *   { idem_key, kind: "tools.call", cost_usd, provider: "house", meta? }   (c0mpute tools: one server-run tool call, house revenue)
  *
  *   200 { data: { charged: true, cost_usd, operator_usd, fee_usd, balance_usd } }
  *   200 { data: { charged: false, reason: "insufficient_balance" | "no_account", balance_usd } }
