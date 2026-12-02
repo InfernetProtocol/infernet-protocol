@@ -25,6 +25,7 @@ export const dynamic = "force-dynamic";
  *   { idem_key, kind: "social.plan", cost_usd, provider: "house", meta? }   (Myna Studio plan via c0mpute app billing, house revenue)
  *   { idem_key, kind: "ai.fallback", cost_usd, provider: "house", meta? }   (c0mpute /api/v1/ai/text: an OpenAI/Anthropic answer at 2x list price, house revenue)
  *   { idem_key, kind: "tools.call", cost_usd, provider: "house", meta? }   (c0mpute tools: one server-run tool call, house revenue)
+ *   { idem_key, kind: "rent.gpu", cost_usd, provider: "house", meta? }   (c0mpute rent-a-gpu: a cloud GPU box by the hour, house revenue)
  *
  *   200 { data: { charged: true, cost_usd, operator_usd, fee_usd, balance_usd } }
  *   200 { data: { charged: false, reason: "insufficient_balance" | "no_account", balance_usd } }
