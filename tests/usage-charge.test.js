@@ -160,7 +160,7 @@ describe("validateUsageCharge", () => {
     });
 
     it("rejects an unknown kind", () => {
-        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer"]);
+        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call"]);
         for (const kind of ["live.transcode", "inference", "", null, undefined, 7]) {
             expect(validateUsageCharge(body({ kind }))).toMatchObject({ ok: false, status: 400 });
         }
@@ -520,6 +520,12 @@ describe("board.meeting: a house charge no node earns", () => {
         expect(validateUsageCharge(boardBody({ kind: "ai.fallback", provider: `c0mpute:${PEER}` })).ok).toBe(false);
         expect(usageKindLabel("usage:ai.fallback")).toBe("AI fallback");
         expect(usageKindLabel("usage:social.plan")).toBe("Myna Studio plan");
+    });
+
+    it("tools.call is a house charge (c0mpute tools, one successful tool call)", () => {
+        expect(validateUsageCharge(boardBody({ kind: "tools.call", idem_key: "tools:u1:call_abc", cost_usd: 0.001 })).value).toMatchObject({ kind: "tools.call", provider: "house", peerId: null, costMicro: 1000 });
+        expect(validateUsageCharge(boardBody({ kind: "tools.call", provider: `c0mpute:${PEER}` })).ok).toBe(false);
+        expect(usageKindLabel("usage:tools.call")).toBe("Tool call");
     });
 
     it("dbml.call names the node that served it (c0mpute DIP 0045), $0.001 a call", () => {
