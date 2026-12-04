@@ -45,7 +45,7 @@ describe("Qwen4 high-VRAM house price", () => {
     const id = "qwen4:35b-a3b-q4_K_M";
 
     it("uses the fixed 2x rental cost estimate", () => {
-        expect(DEFAULT_INFERENCE_PRICING.models[id]).toEqual({ input_per_m_usd: 0.171314, output_per_m_usd: 4.604773, fixed: true });
+        expect(DEFAULT_INFERENCE_PRICING.models[id]).toEqual({ input_per_m_usd: 0.197670, output_per_m_usd: 5.313199, fixed: true });
     });
 
     it("survives an older settings model table without replacing explicit entries", () => {
