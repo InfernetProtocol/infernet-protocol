@@ -32,11 +32,11 @@ export const DEFAULT_INFERENCE_PRICING = Object.freeze({
         // (server token estimates): 1,170 input + 337 output tokens a chat
         // on average -> $0.0050. Small chats still pay the $0.001 minimum.
         "eriktonon/qwen3.8-uncensored:9b": { input_per_m_usd: 2, output_per_m_usd: 8, fixed: true },
-        // Qwen4 35B-A3B Q4_K_M. Initial 2x-cost estimate from the $0.39/h
+        // Qwen4 35B-A3B Q4_K_M. Initial 2x-cost estimate from the $0.45/h
         // GB10 rental offer and a related 35B-A3B benchmark, scaled by active
         // parameters; replace with Qwen4 measurements when eligible hardware
         // serves it. Power is included in the hourly rental price.
-        "qwen4:35b-a3b-q4_K_M": { input_per_m_usd: 0.171314, output_per_m_usd: 4.604773, fixed: true },
+        "qwen4:35b-a3b-q4_K_M": { input_per_m_usd: 0.197670, output_per_m_usd: 5.313199, fixed: true },
         "qwen2.5:7b": { input_per_m_usd: 0.05, output_per_m_usd: 0.2 },
         "qwen2.5:1.5b": { input_per_m_usd: 0.02, output_per_m_usd: 0.08 },
         "qwen2.5:0.5b": { input_per_m_usd: 0.01, output_per_m_usd: 0.04 }
