@@ -32,6 +32,11 @@ export const DEFAULT_INFERENCE_PRICING = Object.freeze({
         // (server token estimates): 1,170 input + 337 output tokens a chat
         // on average -> $0.0050. Small chats still pay the $0.001 minimum.
         "eriktonon/qwen3.8-uncensored:9b": { input_per_m_usd: 2, output_per_m_usd: 8, fixed: true },
+        // Qwen4 35B-A3B Q4_K_M. Initial 2x-cost estimate from the $0.39/h
+        // GB10 rental offer and a related 35B-A3B benchmark, scaled by active
+        // parameters; replace with Qwen4 measurements when eligible hardware
+        // serves it. Power is included in the hourly rental price.
+        "qwen4:35b-a3b-q4_K_M": { input_per_m_usd: 0.171314, output_per_m_usd: 4.604773, fixed: true },
         "qwen2.5:7b": { input_per_m_usd: 0.05, output_per_m_usd: 0.2 },
         "qwen2.5:1.5b": { input_per_m_usd: 0.02, output_per_m_usd: 0.08 },
         "qwen2.5:0.5b": { input_per_m_usd: 0.01, output_per_m_usd: 0.04 }
@@ -130,9 +135,19 @@ export function resolveInferencePricing({ env = process.env, settings = null } =
     const d = DEFAULT_INFERENCE_PRICING;
     const s = settings && typeof settings === "object" && !Array.isArray(settings) ? settings : {};
     const envEnabled = bool(env.INFERNET_INFERENCE_PRICING_ENABLED, d.enabled);
+    const configuredModels = cleanModels(s.models);
+    const models = configuredModels ? { ...configuredModels } : { ...d.models };
+    // Settings rows replace the model table as a whole. Keep fixed house
+    // list prices available when a settings row predates a new model, while
+    // allowing an explicit per-model setting to take precedence.
+    if (configuredModels) {
+        for (const [id, price] of Object.entries(d.models)) {
+            if (price.fixed && !Object.prototype.hasOwnProperty.call(models, id)) models[id] = { ...price };
+        }
+    }
     return {
         enabled: bool(s.enabled, envEnabled),
-        models: cleanModels(s.models) ?? { ...d.models },
+        models,
         min_topup_usd: priceOk(s.min_topup_usd) !== null && Number(s.min_topup_usd) >= 1 ? Number(s.min_topup_usd) : d.min_topup_usd,
         max_items_per_batch: intIn(s.max_items_per_batch, 1, 10_000, d.max_items_per_batch),
         max_tokens_cap: intIn(s.max_tokens_cap, 1, 32_768, d.max_tokens_cap),
