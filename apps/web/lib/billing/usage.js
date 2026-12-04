@@ -27,7 +27,7 @@ import { MICRO, numericUsdToMicro } from "./core.js";
 import { chargeIdemKey } from "./interactive.js";
 
 /** What may be billed this way. The kind is the row's label in every view. */
-export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu"]);
+export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu", "apps.usage"]);
 
 export const USAGE_KIND_LABELS = Object.freeze({
     "live.relay": "live relay",
@@ -45,7 +45,8 @@ export const USAGE_KIND_LABELS = Object.freeze({
     "ai.fallback": "AI fallback",
     "tools.call": "tool call",
     "rent.w3bs": "rented W3BS OS box",
-    "rent.gpu": "rented GPU"
+    "rent.gpu": "rented GPU",
+    "apps.usage": "app hosting"
 });
 
 /**
@@ -102,7 +103,11 @@ const KIND_PROVIDER = Object.freeze({
     // c0mpute.com rent-a-gpu: a cloud GPU box (Vast.ai, Thunder Compute) rented
     // on the house account and sold by the hour; house revenue (the provider
     // bill is not in this ledger).
-    "rent.gpu": "house"
+    "rent.gpu": "house",
+    // c0mpute apps and databases (c0mpute DIP 0047 phase 3): one metered hour
+    // of an app (CPU, RAM, disk, egress) on the node that ran it, billed to
+    // the app's owner; that node earns, like live.relay.
+    "apps.usage": "node"
 });
 
 /**

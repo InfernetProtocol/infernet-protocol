@@ -160,7 +160,7 @@ describe("validateUsageCharge", () => {
     });
 
     it("rejects an unknown kind", () => {
-        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu"]);
+        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu", "apps.usage"]);
         for (const kind of ["live.transcode", "inference", "", null, undefined, 7]) {
             expect(validateUsageCharge(body({ kind }))).toMatchObject({ ok: false, status: 400 });
         }
@@ -545,6 +545,13 @@ describe("board.meeting: a house charge no node earns", () => {
         expect(validateUsageCharge(dbml).value).toMatchObject({ kind: "dbml.call", provider: `c0mpute:${PEER}`, peerId: PEER, costMicro: 1000 });
         expect(validateUsageCharge({ ...dbml, provider: "house" }).ok).toBe(false);
         expect(usageKindLabel("usage:dbml.call")).toBe("DBML call");
+    });
+
+    it("apps.usage names the node that ran the app (c0mpute DIP 0047 phase 3), one metered hour a charge", () => {
+        const hour = { idem_key: `apps.usage:0123456789abcdef0123:${PEER}:1796378400`, kind: "apps.usage", cost_usd: 0.006, provider: `c0mpute:${PEER}` };
+        expect(validateUsageCharge(hour).value).toMatchObject({ kind: "apps.usage", provider: `c0mpute:${PEER}`, peerId: PEER, costMicro: 6000 });
+        expect(validateUsageCharge({ ...hour, provider: "house" }).ok).toBe(false);
+        expect(usageKindLabel("usage:apps.usage")).toBe("App hosting");
     });
 
     function houseStore(chargeResult) {
