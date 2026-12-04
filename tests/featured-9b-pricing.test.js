@@ -40,3 +40,17 @@ describe("the GPU 9B list price", () => {
         expect(n).toBeLessThan(460);
     });
 });
+
+describe("Qwen4 high-VRAM house price", () => {
+    const id = "qwen4:35b-a3b-q4_K_M";
+
+    it("uses the fixed 2x rental cost estimate", () => {
+        expect(DEFAULT_INFERENCE_PRICING.models[id]).toEqual({ input_per_m_usd: 0.171314, output_per_m_usd: 4.604773, fixed: true });
+    });
+
+    it("survives an older settings model table without replacing explicit entries", () => {
+        const live = resolveInferencePricing({ env: {}, settings: { models: { "qwen2.5:7b": { input_per_m_usd: 0.05, output_per_m_usd: 0.2 } } } });
+        expect(live.models[id]).toEqual(DEFAULT_INFERENCE_PRICING.models[id]);
+        expect(live.models["qwen2.5:7b"]).toEqual({ input_per_m_usd: 0.05, output_per_m_usd: 0.2 });
+    });
+});
