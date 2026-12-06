@@ -1,5 +1,7 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { HOUSE_SOURCE } from "@/lib/billing/house-credit";
 import { cleanPricePair } from "@/lib/billing/operator-prices";
 import { resolveInferencePricing, validatePricingPatch, microToUsd, parseTopupAmount, cleanFundingOrder, FUNDING_SOURCES, DEFAULT_FUNDING_ORDER } from "@/lib/billing/core";
 import { verifyOrderAtCoinpayDetail } from "@/lib/data/reservation-orders";
@@ -223,6 +225,33 @@ export async function creditWalletPayment(user, { amountMicro, nonce, txHash }) 
     const { error: cErr } = await db().rpc("billing_credit_topup", { p_topup_id: data.id, p_tx_hash: txHash ?? null });
     if (cErr) throw withStatus(cErr.message, 500);
     return data;
+}
+
+/**
+ * Grant a house credit (lib/billing/house-credit.js): a paid top-up row with
+ * source "house" and no payment behind it, credited through the same
+ * billing_credit_topup as every other top-up. Admin only (the route checks).
+ * Returns { topup_id, user_id, amount_usd, source, note, balance_usd }.
+ */
+export async function grantHouseCredit({ userId, amountUsd, amountMicro, note, actor }) {
+    const client = db();
+    const ref = `house:${randomUUID()}`;
+    const fullNote = `${note} (granted by ${actor ?? "admin"})`.slice(0, 300);
+    const { data, error } = await client.from("billing_topups").insert({
+        user_id: userId,
+        amount_usd: amountUsd,
+        amount_micro: amountMicro,
+        source: HOUSE_SOURCE,
+        payment_ref: ref,
+        note: fullNote
+    }).select("id").single();
+    if (error) throw withStatus(`could not record the house credit: ${error.message}`, 500);
+    const { data: credited, error: cErr } = await client.rpc("billing_credit_topup", { p_topup_id: data.id, p_tx_hash: null });
+    if (cErr) throw withStatus(cErr.message, 500);
+    if (credited?.credited !== true) throw withStatus("the house credit was recorded but not credited", 500);
+    const preview = await fundingPreview(userId, client);
+    console.log(`[billing] house credit: user=${userId} usd=${amountUsd} topup=${data.id} by=${actor ?? "admin"}`);
+    return { topup_id: data.id, user_id: userId, amount_usd: amountUsd, source: HOUSE_SOURCE, note: fullNote, balance_usd: microToUsd(Number(preview.balance_micro ?? 0)) };
 }
 
 export async function getBalance(user, { recent = 25 } = {}) {
