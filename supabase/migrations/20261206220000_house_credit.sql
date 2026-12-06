@@ -12,3 +12,6 @@ alter table public.billing_topups
     add constraint billing_topups_source_check check (source in ('checkout', 'x402', 'house'));
 
 alter table public.billing_topups add column if not exists note text;
+
+-- The API reads the table through PostgREST: make it see the new column now.
+notify pgrst, 'reload schema';
