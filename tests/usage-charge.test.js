@@ -160,7 +160,7 @@ describe("validateUsageCharge", () => {
     });
 
     it("rejects an unknown kind", () => {
-        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu", "apps.usage"]);
+        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu", "apps.usage", "chat.adapter"]);
         for (const kind of ["live.transcode", "inference", "", null, undefined, 7]) {
             expect(validateUsageCharge(body({ kind }))).toMatchObject({ ok: false, status: 400 });
         }
@@ -545,6 +545,13 @@ describe("board.meeting: a house charge no node earns", () => {
         expect(validateUsageCharge(dbml).value).toMatchObject({ kind: "dbml.call", provider: `c0mpute:${PEER}`, peerId: PEER, costMicro: 1000 });
         expect(validateUsageCharge({ ...dbml, provider: "house" }).ok).toBe(false);
         expect(usageKindLabel("usage:dbml.call")).toBe("DBML call");
+    });
+
+    it("chat.adapter names the node that answered from the adapter (c0mpute DIP 0056)", () => {
+        const ok = { idem_key: `ft:ft_abcdefghijklmnop:job-1`, kind: "chat.adapter", cost_usd: 0.000012, provider: `c0mpute:${PEER}` };
+        expect(validateUsageCharge(ok).value).toMatchObject({ kind: "chat.adapter", provider: `c0mpute:${PEER}`, peerId: PEER, costMicro: 12 });
+        expect(validateUsageCharge({ ...ok, provider: "house" }).ok).toBe(false);
+        expect(usageKindLabel("usage:chat.adapter")).toBe("Fine-tuned chat");
     });
 
     it("apps.usage names the node that ran the app (c0mpute DIP 0047 phase 3), one metered hour a charge", () => {
