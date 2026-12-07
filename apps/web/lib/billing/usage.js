@@ -27,7 +27,7 @@ import { MICRO, numericUsdToMicro } from "./core.js";
 import { chargeIdemKey } from "./interactive.js";
 
 /** What may be billed this way. The kind is the row's label in every view. */
-export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu", "apps.usage", "chat.adapter"]);
+export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu", "apps.usage", "chat.adapter", "sandbox.process", "sandbox.storage"]);
 
 export const USAGE_KIND_LABELS = Object.freeze({
     "live.relay": "live relay",
@@ -47,7 +47,9 @@ export const USAGE_KIND_LABELS = Object.freeze({
     "rent.w3bs": "rented W3BS OS box",
     "rent.gpu": "rented GPU",
     "apps.usage": "app hosting",
-    "chat.adapter": "fine-tuned chat"
+    "chat.adapter": "fine-tuned chat",
+    "sandbox.process": "sandbox process",
+    "sandbox.storage": "sandbox storage"
 });
 
 /**
@@ -90,7 +92,7 @@ const KIND_PROVIDER = Object.freeze({
     "social.plan": "house",
     // c0mpute.com /api/v1/ai/text: an answer the c0mpute network could not give
     // in time, written by OpenAI or Anthropic on the house account and billed
-    // at 2x its list-price cost; house revenue, no node earns it.
+    // at 1.25x its list-price cost; house revenue, no node earns it.
     "ai.fallback": "house",
     // c0mpute.com rent-a-mac on a peer's Mac (c0mpute DIP 0044, "Peer Macs"):
     // the Mac's owner earns the charge minus the fee, like any node work.
@@ -112,7 +114,13 @@ const KIND_PROVIDER = Object.freeze({
     // c0mpute.com managed fine-tunes (c0mpute DIP 0056): one answer from a
     // customer's LoRA adapter (infernet.text.infer) at the posted inference
     // price; the node that generated it earns, like any chat.
-    "chat.adapter": "node"
+    "chat.adapter": "node",
+    // c0mpute.com sandbox processes (c0mpute DIP 0055): a long-running process
+    // on our own rent hosts, $0.002/min in 5-minute blocks; house revenue.
+    "sandbox.process": "house",
+    // c0mpute.com sandbox snapshots (c0mpute DIP 0055): storage over the free
+    // 1 GiB per account, $0.10 per GiB-month charged daily; house revenue.
+    "sandbox.storage": "house"
 });
 
 /**

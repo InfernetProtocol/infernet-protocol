@@ -160,7 +160,7 @@ describe("validateUsageCharge", () => {
     });
 
     it("rejects an unknown kind", () => {
-        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu", "apps.usage", "chat.adapter"]);
+        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu", "apps.usage", "chat.adapter", "sandbox.process", "sandbox.storage"]);
         for (const kind of ["live.transcode", "inference", "", null, undefined, 7]) {
             expect(validateUsageCharge(body({ kind }))).toMatchObject({ ok: false, status: 400 });
         }
@@ -552,6 +552,15 @@ describe("board.meeting: a house charge no node earns", () => {
         expect(validateUsageCharge(ok).value).toMatchObject({ kind: "chat.adapter", provider: `c0mpute:${PEER}`, peerId: PEER, costMicro: 12 });
         expect(validateUsageCharge({ ...ok, provider: "house" }).ok).toBe(false);
         expect(usageKindLabel("usage:chat.adapter")).toBe("Fine-tuned chat");
+    });
+
+    it("sandbox.process and sandbox.storage are house revenue (c0mpute DIP 0055)", () => {
+        for (const kind of ["sandbox.process", "sandbox.storage"]) {
+            const ok = { idem_key: `sbxproc:sbp_abcdefgh:b1-${kind}`, kind, cost_usd: 0.01, provider: "house" };
+            expect(validateUsageCharge(ok).value).toMatchObject({ kind, provider: "house", costMicro: 10000 });
+            expect(validateUsageCharge({ ...ok, provider: `c0mpute:${PEER}` }).ok).toBe(false);
+        }
+        expect(usageKindLabel("usage:sandbox.process")).toBe("Sandbox process");
     });
 
     it("apps.usage names the node that ran the app (c0mpute DIP 0047 phase 3), one metered hour a charge", () => {
