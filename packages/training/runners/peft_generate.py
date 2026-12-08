@@ -16,6 +16,12 @@ Relative paths resolve against the request file's directory. Local files only.
 Prints one JSON object on stdout:
     {"v": 1, "type": "answer", "text": "...", "model": "<base>", "adapter": "sha256:<hex>", "tokens": N, "seconds": S}
 or {"v": 1, "type": "error", "message": "..."} and exits 1. Logs go to stderr.
+
+With "stream": true in the request, the text is also printed as the model
+writes it, one line per decoded piece, before the answer line:
+    {"v": 1, "type": "delta", "text": "..."}
+The deltas join up to the answer's text (leading whitespace is dropped, as
+the answer's is); the answer line stays the result of record.
 """
 
 import hashlib
@@ -32,6 +38,39 @@ def resolve(base_dir, p):
     if "://" in p:
         raise ValueError("adapter_dir must be a local path")
     return Path(p) if os.path.isabs(p) else base_dir / p
+
+
+def generate_streamed(model, tok, gen):
+    """model.generate on a thread, printing each decoded piece as a delta line."""
+    import threading
+
+    import torch
+    from transformers import TextIteratorStreamer
+
+    streamer = TextIteratorStreamer(tok, skip_prompt=True, skip_special_tokens=True)
+    result = {}
+
+    def run():
+        try:
+            with torch.no_grad():
+                result["out"] = model.generate(**gen, streamer=streamer)
+        except BaseException as e:  # surfaced below, after the streamer ends
+            result["error"] = e
+            streamer.end()
+
+    t = threading.Thread(target=run, daemon=True)
+    t.start()
+    started = False
+    for piece in streamer:
+        if not started:
+            piece = piece.lstrip()
+            started = bool(piece)
+        if piece:
+            print(json.dumps({"v": 1, "type": "delta", "text": piece}), flush=True)
+    t.join()
+    if "error" in result:
+        raise result["error"]
+    return result["out"]
 
 
 def main():
@@ -65,9 +104,13 @@ def main():
     model = PeftModel.from_pretrained(model, adapter).eval()
     prompt = tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
     ids = tok(prompt, return_tensors="pt").to(device)
-    with torch.no_grad():
-        # Greedy: sampling on a small model echoes the question and rambles.
-        out = model.generate(**ids, max_new_tokens=int(req.get("max_new_tokens") or 350), do_sample=False, repetition_penalty=1.1)
+    # Greedy: sampling on a small model echoes the question and rambles.
+    gen = dict(**ids, max_new_tokens=int(req.get("max_new_tokens") or 350), do_sample=False, repetition_penalty=1.1)
+    if req.get("stream"):
+        out = generate_streamed(model, tok, gen)
+    else:
+        with torch.no_grad():
+            out = model.generate(**gen)
     new = out[0][ids["input_ids"].shape[1]:]
     text = tok.decode(new, skip_special_tokens=True).strip()
     print(json.dumps({"v": 1, "type": "answer", "text": text, "model": base, "adapter": digest,

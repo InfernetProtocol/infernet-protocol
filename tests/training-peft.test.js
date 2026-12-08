@@ -64,6 +64,22 @@ describe("peft training backend", () => {
         await expect(peftGenerate({ request: {}, python: bad })).rejects.toThrow("no adapter");
     });
 
+    it("peftGenerate streams delta lines to onDelta and still returns the whole answer", async () => {
+        // The fake runner echoes the request it was handed (stream must be on), then deltas, then the answer.
+        const py = await fakePython([
+            `grep -q '"stream":true' "$2" || { echo '{"v":1,"type":"error","message":"stream not requested"}'; exit 1; }`,
+            `echo '{"v":1,"type":"delta","text":"Charge "}'`,
+            `echo 'a log line'`,
+            `echo '{"v":1,"type":"delta","text":"for value."}'`,
+            `echo '{"v":1,"type":"answer","text":"Charge for value.","tokens":4}'`
+        ].join("\n"));
+        const seen = [];
+        const res = await peftGenerate({ request: { adapter_dir: "/a", messages: [{ role: "user", content: "hi" }] }, python: py, onDelta: (t) => seen.push(t) });
+        expect(seen).toEqual(["Charge ", "for value."]);
+        expect(res.text).toBe("Charge for value.");
+        expect(res.type).toBe("answer");
+    });
+
     it("is selectable by name and knows its kinds", async () => {
         expect((await createTrainer({ backend: "peft" })).kind).toBe("peft");
         expect(PEFT_KINDS).toContain("lora");
