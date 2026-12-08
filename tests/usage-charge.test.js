@@ -160,7 +160,7 @@ describe("validateUsageCharge", () => {
     });
 
     it("rejects an unknown kind", () => {
-        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu", "apps.usage", "chat.adapter", "sandbox.process", "sandbox.storage"]);
+        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu", "apps.usage", "chat.adapter", "sandbox.process", "sandbox.storage", "sie.call"]);
         for (const kind of ["live.transcode", "inference", "", null, undefined, 7]) {
             expect(validateUsageCharge(body({ kind }))).toMatchObject({ ok: false, status: 400 });
         }
@@ -538,6 +538,13 @@ describe("board.meeting: a house charge no node earns", () => {
         expect(validateUsageCharge(boardBody({ kind: "tools.call", idem_key: "tools:u1:call_abc", cost_usd: 0.001 })).value).toMatchObject({ kind: "tools.call", provider: "house", peerId: null, costMicro: 1000 });
         expect(validateUsageCharge(boardBody({ kind: "tools.call", provider: `c0mpute:${PEER}` })).ok).toBe(false);
         expect(usageKindLabel("usage:tools.call")).toBe("Tool call");
+    });
+
+    it("sie.call names the node that served it (c0mpute embeddings, rerank, extract)", () => {
+        const sie = { idem_key: "sie:emb_abc123", kind: "sie.call", cost_usd: 0.000002, provider: `c0mpute:${PEER}` };
+        expect(validateUsageCharge(sie).value).toMatchObject({ kind: "sie.call", provider: `c0mpute:${PEER}`, peerId: PEER, costMicro: 2 });
+        expect(validateUsageCharge({ ...sie, provider: "house" }).ok).toBe(false);
+        expect(usageKindLabel("usage:sie.call")).toBe("SIE inference");
     });
 
     it("dbml.call names the node that served it (c0mpute DIP 0045), $0.001 a call", () => {

@@ -22,6 +22,7 @@ export const dynamic = "force-dynamic";
  *   { idem_key, kind: "rent.builder", cost_usd, provider: "house", meta? }   (c0mpute rent-a-builder, house revenue)
  *   { idem_key, kind: "rent.mac", cost_usd, provider: "house", meta? }   (c0mpute rent-a-mac, by the day, house revenue)
  *   { idem_key, kind: "dbml.call", cost_usd, provider: "c0mpute:<peer_id>", meta? }   (c0mpute dbml, one schema call, the serving node earns)
+ *   { idem_key, kind: "sie.call", cost_usd, provider: "c0mpute:<peer_id>", meta? }   (c0mpute embeddings/rerank/extract via SIE, the serving node earns)
  *   { idem_key, kind: "social.plan", cost_usd, provider: "house", meta? }   (Myna Studio plan via c0mpute app billing, house revenue)
  *   { idem_key, kind: "ai.fallback", cost_usd, provider: "house", meta? }   (c0mpute /api/v1/ai/text: an OpenAI/Anthropic answer at 2x list price, house revenue)
  *   { idem_key, kind: "tools.call", cost_usd, provider: "house", meta? }   (c0mpute tools: one server-run tool call, house revenue)

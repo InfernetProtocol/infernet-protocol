@@ -27,7 +27,7 @@ import { MICRO, numericUsdToMicro } from "./core.js";
 import { chargeIdemKey } from "./interactive.js";
 
 /** What may be billed this way. The kind is the row's label in every view. */
-export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu", "apps.usage", "chat.adapter", "sandbox.process", "sandbox.storage"]);
+export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu", "apps.usage", "chat.adapter", "sandbox.process", "sandbox.storage", "sie.call"]);
 
 export const USAGE_KIND_LABELS = Object.freeze({
     "live.relay": "live relay",
@@ -49,7 +49,8 @@ export const USAGE_KIND_LABELS = Object.freeze({
     "apps.usage": "app hosting",
     "chat.adapter": "fine-tuned chat",
     "sandbox.process": "sandbox process",
-    "sandbox.storage": "sandbox storage"
+    "sandbox.storage": "sandbox storage",
+    "sie.call": "SIE inference"
 });
 
 /**
@@ -120,7 +121,12 @@ const KIND_PROVIDER = Object.freeze({
     "sandbox.process": "house",
     // c0mpute.com sandbox snapshots (c0mpute DIP 0055): storage over the free
     // 1 GiB per account, $0.10 per GiB-month charged daily; house revenue.
-    "sandbox.storage": "house"
+    "sandbox.storage": "house",
+    // c0mpute.com embeddings, rerank and extraction (/v1/embeddings, /v1/rerank,
+    // /v1/sie/*): one call to a node's SIE (Superlinked Inference Engine)
+    // runtime, priced per token or per image; the node that served it earns,
+    // like dbml.call.
+    "sie.call": "node"
 });
 
 /**
