@@ -120,21 +120,48 @@ export const GENERATE_RUNNER_PATH = fileURLToPath(new URL("../../runners/peft_ge
  * `request` is the runner's request object; relative paths resolve against
  * `requestPath`'s directory when given. Resolves to the runner's answer
  * object; rejects with its error message.
+ *
+ * `onDelta(text)`: stream the answer. The runner is asked for `stream: true`
+ * and each piece of text is handed over as the model writes it; the
+ * resolved answer is still the whole text.
  */
-export async function peftGenerate({ request, requestPath = null, python = null, runner = GENERATE_RUNNER_PATH, timeoutMs = 600000, spawnImpl = spawn } = {}) {
+export async function peftGenerate({ request, requestPath = null, python = null, runner = GENERATE_RUNNER_PATH, timeoutMs = 600000, spawnImpl = spawn, onDelta = null } = {}) {
     const py = python ?? resolvePeftPython();
     if (!py) throw Object.assign(new Error("the peft runtime is not installed; run `infernet model runtime setup --peft --yes`"), { code: "E_NO_RUNTIME" });
     let file = requestPath;
-    if (!file) {
+    const streamed = typeof onDelta === "function";
+    if (!file || (streamed && request?.stream !== true)) {
         const dir = await mkdtemp(path.join(os.tmpdir(), "infernet-generate-"));
+        const req = streamed ? { ...request, stream: true } : request;
+        // Relative paths keep resolving against the original request's directory.
+        if (file && typeof req.adapter_dir === "string" && !path.isAbsolute(req.adapter_dir.replace(/^file:\/\//, ""))) {
+            req.adapter_dir = path.resolve(path.dirname(file), req.adapter_dir.replace(/^file:\/\//, ""));
+        }
         file = path.join(dir, "request.json");
-        await writeFile(file, JSON.stringify(request));
+        await writeFile(file, JSON.stringify(req));
     }
     return new Promise((resolve, reject) => {
         const child = spawnImpl(py, [runner, file], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, PYTHONUNBUFFERED: "1" } });
         let out = "";
+        let pending = "";
         const tail = [];
-        child.stdout.on("data", (b) => (out += b));
+        child.stdout.on("data", (b) => {
+            out += b;
+            if (!streamed) return;
+            pending += b;
+            let nl;
+            while ((nl = pending.indexOf("\n")) >= 0) {
+                const line = pending.slice(0, nl).trim();
+                pending = pending.slice(nl + 1);
+                if (!line.startsWith("{")) continue;
+                try {
+                    const ev = JSON.parse(line);
+                    if (ev?.type === "delta" && typeof ev.text === "string" && ev.text) onDelta(ev.text);
+                } catch {
+                    /* not an event line */
+                }
+            }
+        });
         child.stderr.on("data", (b) => {
             for (const l of b.toString().split("\n").filter(Boolean)) {
                 tail.push(l);
@@ -145,12 +172,15 @@ export async function peftGenerate({ request, requestPath = null, python = null,
         child.on("error", reject);
         child.on("close", (code) => {
             clearTimeout(timer);
-            const line = out.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("{")).at(-1);
+            // The last JSON line that is not a delta: the answer or the error.
             let res = null;
-            try {
-                res = line ? JSON.parse(line) : null;
-            } catch {
-                res = null;
+            for (const l of out.split("\n").map((x) => x.trim()).filter((x) => x.startsWith("{"))) {
+                try {
+                    const ev = JSON.parse(l);
+                    if (ev?.type !== "delta") res = ev;
+                } catch {
+                    /* not JSON */
+                }
             }
             if (code === 0 && res?.type === "answer") return resolve(res);
             reject(Object.assign(new Error(res?.message ?? `generate exited ${code}: ${tail.at(-1) ?? "no output"}`), { code: "E_RUNTIME" }));
