@@ -160,7 +160,7 @@ describe("validateUsageCharge", () => {
     });
 
     it("rejects an unknown kind", () => {
-        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu", "apps.usage", "chat.adapter", "sandbox.process", "sandbox.storage", "sie.call"]);
+        expect(USAGE_KINDS).toEqual(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu", "apps.usage", "chat.adapter", "sandbox.process", "sandbox.storage", "sie.call", "scallion.relay"]);
         for (const kind of ["live.transcode", "inference", "", null, undefined, 7]) {
             expect(validateUsageCharge(body({ kind }))).toMatchObject({ ok: false, status: 400 });
         }
@@ -538,6 +538,13 @@ describe("board.meeting: a house charge no node earns", () => {
         expect(validateUsageCharge(boardBody({ kind: "tools.call", idem_key: "tools:u1:call_abc", cost_usd: 0.001 })).value).toMatchObject({ kind: "tools.call", provider: "house", peerId: null, costMicro: 1000 });
         expect(validateUsageCharge(boardBody({ kind: "tools.call", provider: `c0mpute:${PEER}` })).ok).toBe(false);
         expect(usageKindLabel("usage:tools.call")).toBe("Tool call");
+    });
+
+    it("scallion.relay names the relay that carried the bytes (c0mpute Scallion)", () => {
+        const hop = { idem_key: "scallion:l_abc:1:exit", kind: "scallion.relay", cost_usd: 0.025, provider: `c0mpute:${PEER}`, meta: { hop: "exit", bytes: 1073741824 } };
+        expect(validateUsageCharge(hop).value).toMatchObject({ kind: "scallion.relay", provider: `c0mpute:${PEER}`, peerId: PEER, costMicro: 25000 });
+        expect(validateUsageCharge({ ...hop, provider: "house" }).ok).toBe(false);
+        expect(usageKindLabel("usage:scallion.relay")).toBe("Scallion relay");
     });
 
     it("sie.call names the node that served it (c0mpute embeddings, rerank, extract)", () => {
