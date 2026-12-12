@@ -27,7 +27,7 @@ import { MICRO, numericUsdToMicro } from "./core.js";
 import { chargeIdemKey } from "./interactive.js";
 
 /** What may be billed this way. The kind is the row's label in every view. */
-export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu", "apps.usage", "chat.adapter", "sandbox.process", "sandbox.storage", "sie.call"]);
+export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu", "apps.usage", "chat.adapter", "sandbox.process", "sandbox.storage", "sie.call", "scallion.relay"]);
 
 export const USAGE_KIND_LABELS = Object.freeze({
     "live.relay": "live relay",
@@ -50,7 +50,8 @@ export const USAGE_KIND_LABELS = Object.freeze({
     "chat.adapter": "fine-tuned chat",
     "sandbox.process": "sandbox process",
     "sandbox.storage": "sandbox storage",
-    "sie.call": "SIE inference"
+    "sie.call": "SIE inference",
+    "scallion.relay": "Scallion relay"
 });
 
 /**
@@ -126,7 +127,12 @@ const KIND_PROVIDER = Object.freeze({
     // /v1/sie/*): one call to a node's SIE (Superlinked Inference Engine)
     // runtime, priced per token or per image; the node that served it earns,
     // like dbml.call.
-    "sie.call": "node"
+    "sie.call": "node",
+    // c0mpute Scallion (bandwidth billing): one hop's share of the paid
+    // gigabytes a client carried over a three-hop circuit, billed to the
+    // client's account; the relay that carried it earns (guard and middle one
+    // share each, the exit two), like live.relay.
+    "scallion.relay": "node"
 });
 
 /**
