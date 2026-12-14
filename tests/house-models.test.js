@@ -83,6 +83,8 @@ describe("house-models manifest", () => {
         expect(m.models.find((e) => e.source === "hf.co/profullstack/tax-guy-agent-GGUF")).toBeTruthy();
         const qwen4 = m.models.find((e) => e.source === "qwen4:35b-a3b-q4_K_M");
         expect(qwen4).toMatchObject({ min_vram_gb: 48, min_ollama_version: "0.40.21", size_bytes: 36981025364 });
+        const coder = m.models.find((e) => e.source === "hf.co/profullstack/Qwen4-35B-A3B-Coder-Distill-GGUF:Q4_K_M");
+        expect(coder).toMatchObject({ min_vram_gb: 48, min_ollama_version: "0.40.21", size_bytes: 36078193797, uncensored: false });
         expect(m.models.filter((e) => e.uncensored).map((e) => e.source).sort()).toEqual([
             "eriktonon/qwen3.8-uncensored:9b",
             "huihui_ai/qwen3.5-abliterated:0.8b", "huihui_ai/qwen3.5-abliterated:2b",
@@ -104,6 +106,22 @@ describe("house-models manifest", () => {
         expect(plan(47.9, "0.40.21").skipped[0].reason).toMatch(/needs a GPU with 48 GB VRAM/);
         expect(plan(48, "0.40.20").skipped[0].reason).toMatch(/needs Ollama 0\.40\.21 or newer/);
         expect(plan(48, "0.40.21").pull.map((m) => m.source)).toEqual(["qwen4:35b-a3b-q4_K_M"]);
+    });
+
+    it("pulls the Qwen4 coder distill only with 48 GB VRAM and a supported Ollama version", () => {
+        const pub = JSON.parse(readFileSync(path.join(repoRoot, "apps/web/public/house-models.json"), "utf8"));
+        const coder = pub.models_gated.find((e) => e.source === "hf.co/profullstack/Qwen4-35B-A3B-Coder-Distill-GGUF:Q4_K_M");
+        const only = parseManifest({ schema: 1, models: [], models_gated: [coder] });
+        const plan = (vramGb, ollamaVersion) => planSync({
+            manifest: only,
+            capacity: { ...bigBox, ramGb: 64, vramGb },
+            settings: on,
+            ollamaVersion
+        });
+
+        expect(plan(47.9, "0.40.21").skipped[0].reason).toMatch(/needs a GPU with 48 GB VRAM/);
+        expect(plan(48, "0.40.20").skipped[0].reason).toMatch(/needs Ollama 0\.40\.21 or newer/);
+        expect(plan(48, "0.40.21").pull.map((m) => m.source)).toEqual(["hf.co/profullstack/Qwen4-35B-A3B-Coder-Distill-GGUF:Q4_K_M"]);
     });
 });
 

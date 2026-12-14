@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": 13,
-  "updated": "2026-12-04",
+  "version": 14,
+  "updated": "2026-12-14",
   "about": "Infernet house models: every provider node pulls and serves the models below that fit it, unless its operator opts out (infernet house-models off; uncensored only: infernet house-models uncensored off). Adding a model is a PR to apps/web/public/house-models.json in InfernetProtocol/infernet-protocol. digest = sha256 of the registry manifest (what `ollama list`/api/tags reports); size_bytes = all layers + config. Entries in models_gated carry min_ollama_version and are pulled only where Ollama is at least that version and, with min_vram_gb, only on GPU nodes with that much VRAM (CLI 0.1.114+; older CLIs never read models_gated). Docs: https://infernetprotocol.com/docs/house-models",
   "models": [
     {
@@ -270,6 +270,20 @@
       "license": "apache-2.0",
       "added": "2026-12-04",
       "description": "Qwen4-35B-A3B by Alibaba Qwen: multimodal MoE with 3.8B active parameters and up to 1M native context. Q4_K_M is 36.98 GB; requires a GPU with 48 GB VRAM for weights plus runtime headroom and Ollama 0.40.21+.",
+      "min_vram_gb": 48
+    },
+    {
+      "name": "qwen4-35b-a3b-coder-distill",
+      "source": "hf.co/profullstack/Qwen4-35B-A3B-Coder-Distill-GGUF:Q4_K_M",
+      "digest": "sha256:6da610146ff160bac45792ec7ab16dcb4b58388824901296df34512f030077f6",
+      "size_bytes": 36078193797,
+      "min_ram_gb": 48,
+      "min_disk_gb": 40,
+      "min_ollama_version": "0.40.21",
+      "uncensored": false,
+      "license": "apache-2.0",
+      "added": "2026-12-14",
+      "description": "Qwen4-35B-A3B coding distill: a community LoRA fine-tune of Qwen4-35B-A3B on 400 coding and debugging trajectories (banyohavlusu23/Qwen4-35B-A3B-Fable-5-Coding-Distilled-GGUF), repackaged by Profullstack as one Ollama-ready GGUF with the frozen per-layer embedding (PLE) table restored. Not affiliated with Anthropic or Alibaba Qwen. Text only; no published benchmarks. Q4_K_M is 36.08 GB; requires a GPU with 48 GB VRAM and Ollama 0.40.21+.",
       "min_vram_gb": 48
     },
     {

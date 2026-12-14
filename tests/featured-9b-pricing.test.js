@@ -46,6 +46,7 @@ describe("Qwen4 high-VRAM house price", () => {
 
     it("uses the fixed 2x rental cost estimate", () => {
         expect(DEFAULT_INFERENCE_PRICING.models[id]).toEqual({ input_per_m_usd: 0.197670, output_per_m_usd: 5.313199, fixed: true });
+        expect(DEFAULT_INFERENCE_PRICING.models["hf.co/profullstack/Qwen4-35B-A3B-Coder-Distill-GGUF:Q4_K_M"]).toEqual(DEFAULT_INFERENCE_PRICING.models[id]);
     });
 
     it("survives an older settings model table without replacing explicit entries", () => {
