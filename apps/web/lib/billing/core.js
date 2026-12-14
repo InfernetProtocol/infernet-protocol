@@ -37,6 +37,8 @@ export const DEFAULT_INFERENCE_PRICING = Object.freeze({
         // parameters; replace with Qwen4 measurements when eligible hardware
         // serves it. Power is included in the hourly rental price.
         "qwen4:35b-a3b-q4_K_M": { input_per_m_usd: 0.197670, output_per_m_usd: 5.313199, fixed: true },
+        // Coder distill of the same Qwen4 35B-A3B Q4_K_M backbone: same hardware, same price.
+        "hf.co/profullstack/Qwen4-35B-A3B-Coder-Distill-GGUF:Q4_K_M": { input_per_m_usd: 0.197670, output_per_m_usd: 5.313199, fixed: true },
         "qwen2.5:7b": { input_per_m_usd: 0.05, output_per_m_usd: 0.2 },
         "qwen2.5:1.5b": { input_per_m_usd: 0.02, output_per_m_usd: 0.08 },
         "qwen2.5:0.5b": { input_per_m_usd: 0.01, output_per_m_usd: 0.04 }
