@@ -49,6 +49,12 @@ export const DEFAULT_INFERENCE_PRICING = Object.freeze({
         // when eligible hardware serves them.
         "mistral-5-nano:latest": { input_per_m_usd: 0.117963, output_per_m_usd: 3.170749, fixed: true },
         "mistral-5-flash:latest": { input_per_m_usd: 3.218715, output_per_m_usd: 86.516276, fixed: true },
+        // Muse Glimmer 1.5 30B (28B dense) Q4_K_M + projector. Initial 2x-cost
+        // estimate from a $0.2978/h Vast RTX 4090 offer (r4ck); same method as
+        // Mistral 5: 35% of 1,008 GB/s over 19.25 GB of weights a token = 18.3
+        // tok/s. Dense models likely beat that efficiency, so this is a ceiling.
+        // Replace with measurements when a 24 GB node serves it.
+        "hf.co/ggml-org/Muse-Glimmer-1.5-30B-GGUF:Q4_K_M": { input_per_m_usd: 0.335779, output_per_m_usd: 9.025461, fixed: true },
         "qwen2.5:7b": { input_per_m_usd: 0.05, output_per_m_usd: 0.2 },
         "qwen2.5:1.5b": { input_per_m_usd: 0.02, output_per_m_usd: 0.08 },
         "qwen2.5:0.5b": { input_per_m_usd: 0.01, output_per_m_usd: 0.04 }

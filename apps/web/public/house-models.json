@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": 15,
+  "version": 16,
   "updated": "2026-12-21",
   "about": "Infernet house models: every provider node pulls and serves the models below that fit it, unless its operator opts out (infernet house-models off; uncensored only: infernet house-models uncensored off). Adding a model is a PR to apps/web/public/house-models.json in InfernetProtocol/infernet-protocol. digest = sha256 of the registry manifest (what `ollama list`/api/tags reports); size_bytes = all layers + config. Entries in models_gated carry min_ollama_version and are pulled only where Ollama is at least that version and, with min_vram_gb, only on GPU nodes with that much VRAM (CLI 0.1.114+; older CLIs never read models_gated). Docs: https://infernetprotocol.com/docs/house-models",
   "models": [
@@ -327,6 +327,20 @@
       "added": "2026-11-26",
       "description": "Ternary Bonsai 2.5 27B by PrismML: Qwen3.8-27B in ternary weights (Q2_0, 7.7 GB), built for agentic coding and tool calling (SWE-bench Verified 75.6, FP16-level tool calling). GPU nodes only (10 GB VRAM: on a busy CPU node it ran at 0.17 tokens/s) and Ollama 0.40.13+ (older engines load it and answer with garbage). The tag names the full file because a bare :Q2_0 matches PQ2_0, a packing only PrismML's llama.cpp fork runs.",
       "min_vram_gb": 10
+    },
+    {
+      "name": "muse-glimmer-1.5-30b",
+      "source": "hf.co/ggml-org/Muse-Glimmer-1.5-30B-GGUF:Q4_K_M",
+      "digest": "sha256:20762ed653a3a4307b96c0d2fa69f02feccf4bcf0d582ad0aecdd6ccc2b7bdec",
+      "size_bytes": 21301545797,
+      "min_ram_gb": 28,
+      "min_disk_gb": 26,
+      "min_ollama_version": "0.32.8",
+      "uncensored": false,
+      "license": "apache-2.0",
+      "added": "2026-12-21",
+      "description": "Muse Glimmer 1.5 30B by Meta Superintelligence Labs: 28B dense open-weight multimodal model distilled from Muse Wonder, built for local agent and coding workflows (tool use, long tasks), images + text in, up to 1M context. ggml-org Q4_K_M (19.25 GB) plus vision projector, 21.30 GB in all; requires a GPU with 24 GB VRAM and Ollama 0.32.8+ (muse-glimmer architecture).",
+      "min_vram_gb": 24
     }
   ]
 }
