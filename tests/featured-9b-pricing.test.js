@@ -55,3 +55,10 @@ describe("Qwen4 high-VRAM house price", () => {
         expect(live.models["qwen2.5:7b"]).toEqual({ input_per_m_usd: 0.05, output_per_m_usd: 0.2 });
     });
 });
+
+describe("Mistral 5 house prices", () => {
+    it("uses fixed 2x rental cost estimates", () => {
+        expect(DEFAULT_INFERENCE_PRICING.models["mistral-5-nano:latest"]).toEqual({ input_per_m_usd: 0.117963, output_per_m_usd: 3.170749, fixed: true });
+        expect(DEFAULT_INFERENCE_PRICING.models["mistral-5-flash:latest"]).toEqual({ input_per_m_usd: 3.218715, output_per_m_usd: 86.516276, fixed: true });
+    });
+});
