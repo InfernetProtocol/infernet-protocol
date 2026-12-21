@@ -39,6 +39,16 @@ export const DEFAULT_INFERENCE_PRICING = Object.freeze({
         "qwen4:35b-a3b-q4_K_M": { input_per_m_usd: 0.197670, output_per_m_usd: 5.313199, fixed: true },
         // Coder distill of the same Qwen4 35B-A3B Q4_K_M backbone: same hardware, same price.
         "hf.co/profullstack/Qwen4-35B-A3B-Coder-Distill-GGUF:Q4_K_M": { input_per_m_usd: 0.197670, output_per_m_usd: 5.313199, fixed: true },
+        // Mistral 5 Nano (7B active) and Flash (24B active), Q4_K_M. Initial
+        // 2x-cost estimates from a $1.7889/h H100 SXM 80GB rental offer (Flash:
+        // 8 of them, since Ollama recommends 512 GB). Decode is treated as
+        // memory-bandwidth bound: the Qwen3.5 35B-A3B GB10 benchmark (59.6 tok/s
+        // at 273 GB/s) gives 35% bandwidth efficiency, applied to 3,350 GB/s and
+        // the active weight bytes (0.54 B/param): Nano 313 tok/s, Flash 92 tok/s.
+        // Input keeps the Qwen4 input/output ratio. Replace with measurements
+        // when eligible hardware serves them.
+        "mistral-5-nano:latest": { input_per_m_usd: 0.117963, output_per_m_usd: 3.170749, fixed: true },
+        "mistral-5-flash:latest": { input_per_m_usd: 3.218715, output_per_m_usd: 86.516276, fixed: true },
         "qwen2.5:7b": { input_per_m_usd: 0.05, output_per_m_usd: 0.2 },
         "qwen2.5:1.5b": { input_per_m_usd: 0.02, output_per_m_usd: 0.08 },
         "qwen2.5:0.5b": { input_per_m_usd: 0.01, output_per_m_usd: 0.04 }

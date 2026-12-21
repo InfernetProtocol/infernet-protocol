@@ -85,6 +85,8 @@ describe("house-models manifest", () => {
         expect(qwen4).toMatchObject({ min_vram_gb: 48, min_ollama_version: "0.40.21", size_bytes: 36981025364 });
         const coder = m.models.find((e) => e.source === "hf.co/profullstack/Qwen4-35B-A3B-Coder-Distill-GGUF:Q4_K_M");
         expect(coder).toMatchObject({ min_vram_gb: 48, min_ollama_version: "0.40.21", size_bytes: 36078193797, uncensored: false });
+        expect(m.models.find((e) => e.source === "mistral-5-nano:latest")).toMatchObject({ min_vram_gb: 64, min_ollama_version: "0.40.25", size_bytes: 53016193953 });
+        expect(m.models.find((e) => e.source === "mistral-5-flash:latest")).toMatchObject({ min_vram_gb: 512, min_ollama_version: "0.40.25", size_bytes: 232270786792 });
         expect(m.models.filter((e) => e.uncensored).map((e) => e.source).sort()).toEqual([
             "eriktonon/qwen3.8-uncensored:9b",
             "huihui_ai/qwen3.5-abliterated:0.8b", "huihui_ai/qwen3.5-abliterated:2b",
@@ -122,6 +124,23 @@ describe("house-models manifest", () => {
         expect(plan(47.9, "0.40.21").skipped[0].reason).toMatch(/needs a GPU with 48 GB VRAM/);
         expect(plan(48, "0.40.20").skipped[0].reason).toMatch(/needs Ollama 0\.40\.21 or newer/);
         expect(plan(48, "0.40.21").pull.map((m) => m.source)).toEqual(["hf.co/profullstack/Qwen4-35B-A3B-Coder-Distill-GGUF:Q4_K_M"]);
+    });
+
+    it("pulls Mistral 5 Nano and Flash only with enough VRAM and Ollama 0.40.25+", () => {
+        const pub = JSON.parse(readFileSync(path.join(repoRoot, "apps/web/public/house-models.json"), "utf8"));
+        const pick = (src) => parseManifest({ schema: 1, models: [], models_gated: [pub.models_gated.find((e) => e.source === src)] });
+        const plan = (src, vramGb, ollamaVersion) => planSync({
+            manifest: pick(src),
+            capacity: { ...bigBox, ramGb: 1024, vramGb, diskFreeBytes: 2e12, diskTotalBytes: 4e12 },
+            settings: on,
+            ollamaVersion
+        });
+
+        expect(plan("mistral-5-nano:latest", 48, "0.40.25").skipped[0].reason).toMatch(/needs a GPU with 64 GB VRAM/);
+        expect(plan("mistral-5-nano:latest", 80, "0.40.24").skipped[0].reason).toMatch(/needs Ollama 0\.40\.25 or newer/);
+        expect(plan("mistral-5-nano:latest", 80, "0.40.25").pull.map((m) => m.source)).toEqual(["mistral-5-nano:latest"]);
+        expect(plan("mistral-5-flash:latest", 320, "0.40.25").skipped[0].reason).toMatch(/needs a GPU with 512 GB VRAM/);
+        expect(plan("mistral-5-flash:latest", 640, "0.40.25").pull.map((m) => m.source)).toEqual(["mistral-5-flash:latest"]);
     });
 });
 
