@@ -540,6 +540,16 @@ describe("board.meeting: a house charge no node earns", () => {
         expect(usageKindLabel("usage:tools.call")).toBe("Tool call");
     });
 
+    it("market.<workload> pays the node that ran a c0mpute auction job (DIP 0050)", () => {
+        const job = { idem_key: "mkt:0b0f6a1e-1111-4a4a-8888-123456789abc", kind: "market.crawl.fetch", cost_usd: 0.001, provider: `c0mpute:${PEER}`, meta: { type: "crawl.fetch" } };
+        expect(validateUsageCharge(job).value).toMatchObject({ kind: "market.crawl.fetch", provider: `c0mpute:${PEER}`, peerId: PEER, costMicro: 1000 });
+        expect(validateUsageCharge({ ...job, provider: "house" })).toMatchObject({ ok: false, status: 400 });
+        for (const kind of ["market.", "market.CRAWL", "market.a b", `market.${"x".repeat(60)}`, "marketcrawl"]) {
+            expect(validateUsageCharge({ ...job, kind })).toMatchObject({ ok: false, status: 400 });
+        }
+        expect(usageKindLabel("usage:market.tts.synthesize")).toBe("Market job (tts.synthesize)");
+    });
+
     it("scallion.relay names the relay that carried the bytes (c0mpute Scallion)", () => {
         const hop = { idem_key: "scallion:l_abc:1:exit", kind: "scallion.relay", cost_usd: 0.025, provider: `c0mpute:${PEER}`, meta: { hop: "exit", bytes: 1073741824 } };
         expect(validateUsageCharge(hop).value).toMatchObject({ kind: "scallion.relay", provider: `c0mpute:${PEER}`, peerId: PEER, costMicro: 25000 });
