@@ -596,12 +596,30 @@ async function selectAll(supabase, table, columns, pageSize = 1000) {
  * Money earned and spent across every node (provider_earnings ledger +
  * sent payouts). Null when the ledger can't be read, so /status still renders.
  */
+/**
+ * Public money stats start here. Everything before 2026-12-24 18:30 UTC was
+ * built on charges that never settled or never could (c0mpute market jobs
+ * were refused until Infernet #306), so the totals start fresh at the first
+ * real market payment. The ledger itself keeps every row.
+ * INFERNET_STATS_FROM (ISO time) moves it.
+ */
+export const STATS_FROM = Date.parse(process.env.INFERNET_STATS_FROM || "2026-12-24T18:30:00Z");
+
+/** Rows recorded since STATS_FROM (a row with no time is left out). */
+export function sinceStatsStart(rows, field = "created_at", from = STATS_FROM) {
+  if (!Number.isFinite(from)) return rows;
+  return (rows ?? []).filter((r) => {
+    const t = Date.parse(r?.[field] ?? "");
+    return Number.isFinite(t) && t >= from;
+  });
+}
+
 export async function getNetworkMoney() {
   try {
     const supabase = getSupabaseServerClient();
     const [earnings, payouts] = await Promise.all([
-      selectAll(supabase, "provider_earnings", "id, provider_id, kind, status, amount_usd, fee_usd, gross_usd"),
-      selectAll(supabase, "payout_requests", "id, status, amount_usd")
+      selectAll(supabase, "provider_earnings", "id, provider_id, kind, status, amount_usd, fee_usd, gross_usd, created_at").then((r) => sinceStatsStart(r)),
+      selectAll(supabase, "payout_requests", "id, status, amount_usd, created_at").then((r) => sinceStatsStart(r))
     ]);
     return summariseNetworkMoney(earnings, payouts);
   } catch (err) {
@@ -622,10 +640,10 @@ export async function getNetworkEarnings({ now = Date.now(), maxAgeMs = 60_000 }
   try {
     const supabase = getSupabaseServerClient();
     const [earnings, payouts, commissions] = await Promise.all([
-      selectAll(supabase, "provider_earnings", "id, provider_id, kind, status, amount_usd, fee_usd, gross_usd, created_at"),
-      selectAll(supabase, "payout_requests", "id, status, amount_usd"),
+      selectAll(supabase, "provider_earnings", "id, provider_id, kind, status, amount_usd, fee_usd, gross_usd, created_at").then((r) => sinceStatsStart(r)),
+      selectAll(supabase, "payout_requests", "id, status, amount_usd, created_at").then((r) => sinceStatsStart(r)),
       // Older databases have no referral program yet: zero commissions, not an error.
-      selectAll(supabase, "referral_commissions", "id, referrer_user_id, status, amount_usd, earned_at").catch(() => [])
+      selectAll(supabase, "referral_commissions", "id, referrer_user_id, status, amount_usd, earned_at").then((r) => sinceStatsStart(r, "earned_at")).catch(() => [])
     ]);
     const value = summariseNetworkEarnings(earnings, payouts, commissions, now);
     // Completed jobs by window, billed or not. The earnings ledger only counts
