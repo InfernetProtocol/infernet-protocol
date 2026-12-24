@@ -29,6 +29,17 @@ import { chargeIdemKey } from "./interactive.js";
 /** What may be billed this way. The kind is the row's label in every view. */
 export const USAGE_KINDS = Object.freeze(["live.relay", "board.meeting", "rent.shell", "rent.desktop", "rent.marketer", "exec.run", "rent.browser", "rent.builder", "rent.mac", "dbml.call", "social.plan", "ai.fallback", "rent.mac.peer", "tools.call", "rent.w3bs", "rent.gpu", "apps.usage", "chat.adapter", "sandbox.process", "sandbox.storage", "sie.call", "scallion.relay"]);
 
+/**
+ * Auction jobs settled by c0mpute (DIP 0050): "market.<workload>", such as
+ * market.crawl.fetch or market.tts.synthesize. The node that ran the job earns.
+ * c0mpute has sent these since 0.3.150 and every one came back 400 "unknown
+ * kind", so no market job was ever paid (found 2026-12-24).
+ */
+export const MARKET_KIND = /^market\.[a-z0-9][a-z0-9._-]{0,47}$/;
+
+/** A kind this endpoint bills. */
+export const isUsageKind = (kind) => USAGE_KINDS.includes(kind) || (typeof kind === "string" && MARKET_KIND.test(kind));
+
 export const USAGE_KIND_LABELS = Object.freeze({
     "live.relay": "live relay",
     "board.meeting": "board meeting",
@@ -142,7 +153,7 @@ const KIND_PROVIDER = Object.freeze({
 export function usageKindLabel(title) {
     const m = /^usage:(.+)$/.exec(String(title ?? ""));
     if (!m) return null;
-    const label = USAGE_KIND_LABELS[m[1]] ?? m[1];
+    const label = USAGE_KIND_LABELS[m[1]] ?? (MARKET_KIND.test(m[1]) ? `market job (${m[1].slice(7)})` : m[1]);
     return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
@@ -177,8 +188,8 @@ export function validateUsageCharge(body) {
         return bad(`idem_key is required: 1 to ${MAX_IDEM_KEY} printable characters, no spaces`);
     }
 
-    if (!USAGE_KINDS.includes(body.kind)) {
-        return bad(`unknown kind; one of: ${USAGE_KINDS.join(", ")}`);
+    if (!isUsageKind(body.kind)) {
+        return bad(`unknown kind; one of: ${USAGE_KINDS.join(", ")}, or market.<workload>`);
     }
 
     // A number, not a numeric string: "1e3" or "5,00" must not become money.
