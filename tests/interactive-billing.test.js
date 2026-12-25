@@ -8,7 +8,8 @@ import {
     spendableMicro,
     chargeIdemKey,
     withMinCharge,
-    adminFallback
+    adminFallback,
+    isHouseJob
 } from "../apps/web/lib/billing/interactive.js";
 import { DEFAULT_INFERENCE_PRICING, resolveInferencePricing, MICRO, providerSplitMicro } from "../apps/web/lib/billing/core.js";
 
@@ -234,6 +235,15 @@ describe("adminFallback", () => {
             expect(out.mode).toBe("admin");
             expect(out.spendable_micro).toBe(0);
         }
+    });
+
+    it("our own sites (an ik_ key on an admin account) never spend the balance", () => {
+        expect(adminFallback({ isAdmin: true, apiKey: true, decision: paid })).toMatchObject({ mode: "admin", reason: "house" });
+        expect(isHouseJob({ billing: "house" })).toBe(true);
+        expect(isHouseJob({ billing: "interactive_balance" })).toBe(false);
+        expect(isHouseJob(null)).toBe(false);
+        // A customer's own API key still pays.
+        expect(adminFallback({ isAdmin: false, apiKey: true, decision: paid })).toBe(paid);
     });
 
     it("leaves everyone else's decision alone", () => {

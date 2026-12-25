@@ -7,6 +7,7 @@ import { getModelDenylist } from "@/lib/data/blocklists";
 import { deniedModel } from "@/lib/moderation/blocklists";
 import { explainPick, isSaturated, isOverloaded, countInflight } from "@/lib/routing/smart-pick";
 import { estimateInputTokens } from "@/lib/billing/core";
+import { HOUSE_BILLING } from "@/lib/billing/interactive";
 import { freeTierAllows } from "@/lib/billing/gpu-models";
 import { c0mputeJobsBridge, c0mputeChatModels, c0mputeChatCapacity, c0mputeVirtualProvider } from "@/lib/chat/c0mpute-inference";
 
@@ -600,6 +601,8 @@ export async function createChatJob({
   // anonymous, IP-rate-limited free tier, which bills nobody. A batch item is
   // billed from its own prepaid hold and never sets this.
   billedUserId = null,
+  // Our own site on the fleet key: named as the buyer, never charged.
+  house = false,
   // Providers this request must not land on: nodes that already failed it
   // (app/v1/chat/completions fails over before the first token).
   excludeProviderIds = [],
@@ -794,7 +797,7 @@ export async function createChatJob({
     // Stored so the charge at completion prices the same input the caller
     // sent, without decrypting an E2E payload it cannot read.
     ...(billedUserId && !batchItemId
-      ? { billing: "interactive_balance", input_tokens: estimateInputTokens(messages ?? []) }
+      ? { billing: house ? HOUSE_BILLING : "interactive_balance", input_tokens: estimateInputTokens(messages ?? []) }
       : {}),
     ...(noRetain ? { no_retain: true } : {})
   };

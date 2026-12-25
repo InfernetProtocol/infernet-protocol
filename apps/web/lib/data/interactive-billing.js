@@ -2,6 +2,7 @@ import "server-only";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { microToUsd } from "@/lib/billing/core";
 import { isAdminUser } from "@/lib/auth/admin";
+import { decryptJSON } from "@/lib/encrypt";
 import {
     INTERACTIVE_SETTINGS_KEY,
     resolveInteractiveConfig,
@@ -10,7 +11,8 @@ import {
     chargeIdemKey,
     spendableMicro,
     withMinCharge,
-    adminFallback
+    adminFallback,
+    isHouseJob
 } from "@/lib/billing/interactive";
 
 /**
@@ -68,7 +70,7 @@ export async function updateInteractiveConfig(patch, { actor } = {}) {
  * Never throws. If the lookup fails the caller is served on the free tier,
  * which costs the house a fraction of a cent and keeps inference up.
  */
-export async function authorizeInteractive({ userId, model, signedIn = Boolean(userId) }) {
+export async function authorizeInteractive({ userId, model, signedIn = Boolean(userId), apiKey = false }) {
     const free = (reason) => ({ mode: "free", reason, spendable_micro: 0, spendable_usd: "0.000000" });
     try {
         const config = await getInteractiveConfig();
@@ -81,6 +83,7 @@ export async function authorizeInteractive({ userId, model, signedIn = Boolean(u
             const decision = interactiveModeFor({ model, config, signedIn: Boolean(userId) && signedIn });
             return adminFallback({
                 isAdmin,
+                apiKey,
                 decision: decision.mode === "free"
                     ? { ...free(decision.reason), config }
                     : { ...decision, spendable_usd: "0.000000", config }
@@ -95,6 +98,7 @@ export async function authorizeInteractive({ userId, model, signedIn = Boolean(u
         const spendable = spendableMicro({ funding, config });
         return adminFallback({
             isAdmin,
+            apiKey,
             decision: {
                 ...decision,
                 spendable_micro: spendable,
@@ -121,6 +125,8 @@ export async function chargeInteractiveJob({ job, result, messages = null, input
     const userId = job?.billed_user_id ?? null;
     if (!userId || !job?.id) return { charged: false, reason: "no_buyer" };
     try {
+        // Every charge path ends here, some with the spec still sealed.
+        if (isHouseJob(decryptJSON(job.input_spec))) return { charged: false, reason: "house" };
         const config = await getInteractiveConfig();
         if (!config.enabled) return { charged: false, reason: "metering_off" };
 
@@ -421,7 +427,7 @@ export async function resolveBillingCaller(request, { trusted = null } = {}) {
     try {
         const { billingCaller } = await import("@/lib/data/api-keys");
         const direct = await billingCaller(request);
-        if (direct?.id) return { userId: direct.id, via: "account" };
+        if (direct?.id) return { userId: direct.id, via: "account", apiKey: direct.via === "api_key" };
     } catch {
         /* no account on this request; try the trusted path */
     }

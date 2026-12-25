@@ -233,6 +233,10 @@ export function chargeIdemKey(jobId) {
     return `job:${jobId}:charge`;
 }
 
+/** jobs.input_spec.billing of a job one of our own sites ran: never charged. */
+export const HOUSE_BILLING = "house";
+export const isHouseJob = (spec) => spec?.billing === HOUSE_BILLING;
+
 /** Micro-USD as a short display string: "$0.000123", "$1.20". */
 export function fmtMicro(micro) {
     const n = Math.max(0, Number(micro) || 0);
@@ -251,8 +255,15 @@ export function fmtMicro(micro) {
  * Their jobs now pay like anyone's, so the nodes that ran them are paid; an
  * admin is never sent to the free tier or refused for an empty balance.
  * Anyone else's decision is returned unchanged.
+ *
+ * `apiKey`: the call came in on an ik_ key, which on an admin account means
+ * one of our own sites, not the person. Those run free (Anthony 2026-12-25):
+ * on 12-25 a $5 top-up for the person's own use was being spent by
+ * OutreachGraph's crawler at about $1.20 an hour. The job still names the
+ * account, so it counts as our own use; HOUSE_BILLING keeps it uncharged.
  */
-export function adminFallback({ isAdmin, decision }) {
+export function adminFallback({ isAdmin, decision, apiKey = false }) {
+    if (isAdmin && apiKey) return { ...decision, mode: "admin", reason: "house" };
     if (!isAdmin || decision?.mode === "balance") return decision;
     return { ...decision, mode: "admin", reason: "admin" };
 }
