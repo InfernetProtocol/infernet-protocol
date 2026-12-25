@@ -55,6 +55,10 @@ export const DEFAULT_INFERENCE_PRICING = Object.freeze({
         // tok/s. Dense models likely beat that efficiency, so this is a ceiling.
         // Replace with measurements when a 24 GB node serves it.
         "hf.co/ggml-org/Muse-Glimmer-1.5-30B-GGUF:Q4_K_M": { input_per_m_usd: 0.335779, output_per_m_usd: 9.025461, fixed: true },
+        // Hy-MT3 7B Q4_K_M (translation). Initial 2x-cost estimate from our
+        // $0.0581/h Vast RTX 3060; same method: 35% of 360 GB/s over 5.15 GB
+        // of weights a token = 24.5 tok/s. Replace with measurements.
+        "hf.co/tencent/Hy-MT3-7B-GGUF:Q4_K_M": { input_per_m_usd: 0.049, output_per_m_usd: 1.3175, fixed: true },
         "qwen2.5:7b": { input_per_m_usd: 0.05, output_per_m_usd: 0.2 },
         "qwen2.5:1.5b": { input_per_m_usd: 0.02, output_per_m_usd: 0.08 },
         "qwen2.5:0.5b": { input_per_m_usd: 0.01, output_per_m_usd: 0.04 }
