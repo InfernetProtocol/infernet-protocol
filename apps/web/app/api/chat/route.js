@@ -59,7 +59,7 @@ export async function POST(request) {
   // budget instead of the stranger limit, which exists to stop one address
   // burning the network for free.
   const payer = await resolveBillingCaller(request, { trusted });
-  const billing = await authorizeInteractive({ userId: payer.userId, model: modelName });
+  const billing = await authorizeInteractive({ userId: payer.userId, model: modelName, apiKey: payer.apiKey });
 
   if (billing.mode === "insufficient") {
     const gpu = billing.reason === "gpu_requires_balance";
@@ -173,7 +173,7 @@ export async function POST(request) {
       distributed: distributed === true,
       minTrustTier,
       noFallback: wantsP2pOnly(payload),
-      billedUserId: billing.mode === "balance" || billing.mode === "admin" ? payer.userId : null,
+      billedUserId: billing.mode === "balance" || billing.mode === "admin" ? payer.userId : null, house: billing.reason === "house",
       // Free tier: the router keeps it off GPU models (lib/billing/gpu-models.js).
       freeTier: billing.mode === "free",
       gpuConfig: billing.config ?? null

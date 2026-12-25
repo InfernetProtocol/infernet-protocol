@@ -90,7 +90,7 @@ export async function POST(request) {
     // per request and metered on the paid budget, not the stranger limit.
     const trusted = trustedClientFor(presented);
     const payer = await resolveBillingCaller(request, { trusted });
-    const billing = await authorizeInteractive({ userId: payer.userId, model });
+    const billing = await authorizeInteractive({ userId: payer.userId, model, apiKey: payer.apiKey });
 
     if (billing.mode === "insufficient") {
         const gpu = billing.reason === "gpu_requires_balance";
@@ -158,7 +158,7 @@ export async function POST(request) {
         preferWorker,
         modelName: typeof model === "string" ? model : undefined,
         maxTokens: Number.isFinite(max_tokens) ? max_tokens : undefined,
-        billedUserId: billing.mode === "balance" || billing.mode === "admin" ? payer.userId : null,
+        billedUserId: billing.mode === "balance" || billing.mode === "admin" ? payer.userId : null, house: billing.reason === "house",
         temperature: Number.isFinite(temperature) ? temperature : undefined,
         minTrustTier,
         noFallback: wantsP2pOnly(body),
