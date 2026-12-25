@@ -61,5 +61,6 @@ describe("Mistral 5 house prices", () => {
         expect(DEFAULT_INFERENCE_PRICING.models["mistral-5-nano:latest"]).toEqual({ input_per_m_usd: 0.117963, output_per_m_usd: 3.170749, fixed: true });
         expect(DEFAULT_INFERENCE_PRICING.models["mistral-5-flash:latest"]).toEqual({ input_per_m_usd: 3.218715, output_per_m_usd: 86.516276, fixed: true });
         expect(DEFAULT_INFERENCE_PRICING.models["hf.co/ggml-org/Muse-Glimmer-1.5-30B-GGUF:Q4_K_M"]).toEqual({ input_per_m_usd: 0.335779, output_per_m_usd: 9.025461, fixed: true });
+        expect(DEFAULT_INFERENCE_PRICING.models["hf.co/tencent/Hy-MT3-7B-GGUF:Q4_K_M"]).toEqual({ input_per_m_usd: 0.049, output_per_m_usd: 1.3175, fixed: true });
     });
 });

@@ -88,6 +88,7 @@ describe("house-models manifest", () => {
         expect(m.models.find((e) => e.source === "mistral-5-nano:latest")).toMatchObject({ min_vram_gb: 64, min_ollama_version: "0.40.25", size_bytes: 53016193953 });
         expect(m.models.find((e) => e.source === "mistral-5-flash:latest")).toMatchObject({ min_vram_gb: 512, min_ollama_version: "0.40.25", size_bytes: 232270786792 });
         expect(m.models.find((e) => e.source === "hf.co/ggml-org/Muse-Glimmer-1.5-30B-GGUF:Q4_K_M")).toMatchObject({ min_vram_gb: 24, min_ollama_version: "0.32.8", size_bytes: 21301545797, license: "apache-2.0" });
+        expect(m.models.find((e) => e.source === "hf.co/tencent/Hy-MT3-7B-GGUF:Q4_K_M")).toMatchObject({ min_vram_gb: 8, min_ollama_version: "0.40.19", size_bytes: 5145532022, license: "apache-2.0" });
         expect(m.models.filter((e) => e.uncensored).map((e) => e.source).sort()).toEqual([
             "eriktonon/qwen3.8-uncensored:9b",
             "huihui_ai/qwen3.5-abliterated:0.8b", "huihui_ai/qwen3.5-abliterated:2b",
