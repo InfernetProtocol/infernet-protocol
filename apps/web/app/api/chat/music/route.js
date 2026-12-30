@@ -42,7 +42,7 @@ export async function POST(request) {
   const ip = getClientIp(request);
   const trusted = trustedClientFor(bearerFrom(request.headers.get("authorization")));
   const payer = await resolveBillingCaller(request, { trusted });
-  const billing = await authorizeInteractive({ userId: payer.userId, model: MUSIC_MODEL });
+  const billing = await authorizeInteractive({ userId: payer.userId, model: MUSIC_MODEL, apiKey: payer.apiKey });
   if (billing.mode === "insufficient") {
     return errorJson("Out of compute balance", 402, `spendable ${billing.spendable_usd} USD`);
   }

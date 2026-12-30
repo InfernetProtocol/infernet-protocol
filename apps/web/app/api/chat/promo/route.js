@@ -44,7 +44,7 @@ export async function POST(request) {
   const ip = getClientIp(request);
   const trusted = trustedClientFor(bearerFrom(request.headers.get("authorization")));
   const payer = await resolveBillingCaller(request, { trusted });
-  const billing = await authorizeInteractive({ userId: payer.userId, model: PROMO_MODEL });
+  const billing = await authorizeInteractive({ userId: payer.userId, model: PROMO_MODEL, apiKey: payer.apiKey });
   const estimate = promoPriceMicro({ frames: 8, music: parsed.request.music, clips: 0 });
   if (billing.mode === "insufficient" || (billing.mode === "balance" && billing.spendable_micro < estimate)) {
     return errorJson("Out of compute balance", 402, `a promo costs about ${(estimate / 1e6).toFixed(3)} USD; spendable ${billing.spendable_usd} USD`);
