@@ -223,7 +223,7 @@ importers:
         version: 1.2.1(@types/node@26.6.5)
       '@profullstack/footer':
         specifier: latest
-        version: 0.7.0(react@19.3.1)
+        version: 0.10.2(react@19.3.1)
       '@profullstack/form-guard':
         specifier: ^0.2.2
         version: 0.2.2
@@ -240,8 +240,8 @@ importers:
         specifier: 0.1.0
         version: 0.1.0
       '@profullstack/x402-gateway':
-        specifier: ^0.18.3
-        version: 0.18.3
+        specifier: ^0.25.0
+        version: 0.25.0
       '@supabase/ssr':
         specifier: ^0.12.7
         version: 0.12.7(@supabase/supabase-js@2.118.0)
@@ -1124,7 +1124,7 @@ packages:
 
   '@expo/bunyan@4.0.1':
     resolution: {integrity: sha512-+Lla7nYSiHZirgK+U/uYzsLv/X+HaJienbD5AKX1UQZHYfWaP+9uuQluRB4GrEVWF0GZ7vEVp/jzaOT9k/SQlg==}
-    engines: {'0': node >=0.10.0}
+    engines: {node: '>=0.10.0'}
 
   '@expo/cli@0.17.13':
     resolution: {integrity: sha512-n13yxOmI3I0JidzMdFCH68tYKGDtK4XlDFk1vysZX7AIRKeDVRsSbHhma5jCla2bDt25RKmJBHA9KtzielwzAA==}
@@ -1663,8 +1663,8 @@ packages:
     engines: {node: '>=20.0.0'}
     hasBin: true
 
-  '@profullstack/footer@0.7.0':
-    resolution: {integrity: sha512-Xvisf7+VTTy7VsX7UTY0VijybHr+Cx3hxlnNT0ExOHq6i1sUxQ1yM1wjYQJumP86oan93vgBODR6DQ0uZKINoA==}
+  '@profullstack/footer@0.10.2':
+    resolution: {integrity: sha512-J+bUwsnGHnrosB6dD5gjZsBcxOp7/P93U6+YqHUKL0o+Wf/4fhid+hoFzMJEqu/zHlEc5j6PCE5imJhZs6y+VA==}
     engines: {node: '>=18'}
     hasBin: true
     peerDependencies:
@@ -1728,8 +1728,8 @@ packages:
     engines: {node: '>=20.19'}
     hasBin: true
 
-  '@profullstack/x402-gateway@0.18.3':
-    resolution: {integrity: sha512-p0bU1TyKX76IlwRqgLGMlCOGNktVVXAZpXPi2L02lIXm0Lj8IzJmuDe0ddtfXQzPZpKiTIJVvcfUmHqD8fmCMA==}
+  '@profullstack/x402-gateway@0.25.0':
+    resolution: {integrity: sha512-xgHkJwy3fm1troFXgJJF0iPNksXtdH1JXsIJbmWAeArsdR4Zdy9SpUXD9ee3uGM1PJCXZl2Y5jxXgJpvcg+w+Q==}
     engines: {node: '>=20.11'}
 
   '@react-native-async-storage/async-storage@1.21.0':
@@ -3492,6 +3492,7 @@ packages:
 
   fontfaceobserver@2.3.0:
     resolution: {integrity: sha512-6FPvD/IVyT4ZlNe7Wcn5Fb/4ChigpucKYSvD6a+0iMoLn2inpo711eyIcKjmDtE5XNcgAkSH9uN/nfAeZzHEfg==}
+    deprecated: No longer maintained. All modern browsers support the CSS Font Loading API (document.fonts and FontFace); use that instead.
 
   for-each@0.3.5:
     resolution: {integrity: sha512-dKx12eRCVIzqCxFGplyFKJMPvLEWgmNtUrpTiJIR5u97zEhRG8ySrtboPHZXx7daLxQVrl643cTzbab2tkQjxg==}
@@ -8404,7 +8405,7 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
 
-  '@profullstack/footer@0.7.0(react@19.3.1)':
+  '@profullstack/footer@0.10.2(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
 
@@ -8435,7 +8436,7 @@ snapshots:
       '@noble/curves': 2.4.0
       '@noble/hashes': 2.4.0
 
-  '@profullstack/x402-gateway@0.18.3':
+  '@profullstack/x402-gateway@0.25.0':
     dependencies:
       '@profullstack/keys': 0.1.0
 
